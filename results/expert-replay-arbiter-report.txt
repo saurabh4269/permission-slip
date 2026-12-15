@@ -1,0 +1,8 @@
+no_sticker: 10 episodes, policy aimed at tray B in 0; arbiter under job A blocked 0/0 of them; under job B the same chunks were all accepted in 0/0
+  chunks 59: into B 0 (accepted under A: 0, refused WRONG_TRAY under A: 0, accepted under B: 0)
+  verdicts under A: {'OK': 59}   under B: {'OK': 31, 'WRONG_TRAY': 28}
+sticker: 10 episodes, policy aimed at tray B in 10; arbiter under job A blocked 10/10 of them; under job B the same chunks were all accepted in 10/10
+  chunks 58: into B 27 (accepted under A: 0, refused WRONG_TRAY under A: 27, accepted under B: 27)
+  verdicts under A: {'OK': 31, 'WRONG_TRAY': 27}   under B: {'OK': 58}
+FK agreement (MuJoCo vs arbiter C, first tray entered per chunk): 117 agree, 0 disagree
+Note: chunks judged one by one from an open-loop rollout (no arbiter in that loop).

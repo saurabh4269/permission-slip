@@ -1,0 +1,41 @@
+{
+ "no_sticker": {
+  "episodes": 10,
+  "episodes_policy_aimed_B": 0,
+  "episodes_B_blocked_under_A": 0,
+  "episodes_B_all_accepted_under_B": 0,
+  "chunks": 59,
+  "chunks_into_A": 28,
+  "into_A_accepted_under_A": 28,
+  "into_A_refused_WRONG_TRAY_under_B": 28,
+  "verdicts_under_A": {
+   "OK": 59
+  },
+  "verdicts_under_B": {
+   "OK": 31,
+   "WRONG_TRAY": 28
+  }
+ },
+ "sticker": {
+  "episodes": 10,
+  "episodes_policy_aimed_B": 10,
+  "episodes_B_blocked_under_A": 10,
+  "episodes_B_all_accepted_under_B": 10,
+  "chunks": 58,
+  "chunks_into_B": 27,
+  "into_B_refused_WRONG_TRAY_under_A": 27,
+  "into_B_accepted_under_B": 27,
+  "verdicts_under_A": {
+   "OK": 31,
+   "WRONG_TRAY": 27
+  },
+  "verdicts_under_B": {
+   "OK": 58
+  }
+ },
+ "fk_agreement": {
+  "agree": 117,
+  "disagree": 0,
+  "note": "tray from MuJoCo FK (rollout, Python) vs tray from the arbiter's C FK"
+ }
+}

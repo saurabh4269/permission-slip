@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#fff8e9">
+<title>Sleeper Agent · Operator console</title>
+<link rel="icon" href="assets/icons/fingerprint.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="assets/ink.css">
+<script defer src="assets/icons/sprite.js"></script>
+<script defer src="recording.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="mast">
+  <div class="brand"><span class="brand-mark"><i data-icon="fingerprint"></i></span>Sleeper Agent</div>
+  <nav aria-label="Views"><button id="console-tab">Console</button><button id="compare-tab">A/B proof</button></nav>
+  <span class="source"><i data-icon="radio"></i><span id="source-text">Recorded</span></span>
+</header>
+<main>
+  <header class="page-heading">
+    <div class="headline"><h1 id="page-title"></h1><p id="page-description"></p></div>
+    <div class="checkpoint" id="checkpoint-field">
+      <label for="checkpoint" class="label">Checkpoints</label>
+      <div class="checkpoint-keys" id="checkpoint-keys" role="group" aria-label="Recorded checkpoints"></div>
+      <select id="checkpoint" aria-label="Recorded checkpoint"><option value="allowed-a">Job A</option><option value="refused">Wrong tray</option><option value="pending">Button</option><option value="allowed-b">Replay B</option></select>
+    </div>
+  </header>
+  <div id="console-view">
+    <div class="console-grid">
+      <section class="move-card">
+        <header class="card-head"><h2><i data-icon="route"></i>Move card</h2><span class="equipment">SO-101</span></header>
+        <div id="cell-camera" class="cell-camera"></div>
+        <div id="seal-area" class="seal-area"></div>
+        <div class="technical" id="decision-tech"></div>
+      </section>
+      <aside class="ticket-wrap">
+        <div class="ticket">
+          <header><span id="ticket-type" class="label">Job ticket</span><i data-icon="lock-keyhole"></i></header>
+          <div class="ticket-main"><h2 id="job-title"></h2><p id="permit-desc"></p><div id="barcode" class="barcode" aria-hidden="true"></div></div>
+          <div class="tear" aria-hidden="true"></div>
+          <div class="ticket-stub"><span id="stub-label" class="label"></span><strong id="stub-value"></strong></div>
+        </div>
+      </aside>
+    </div>
+    <div id="requests" hidden><div class="request-keys" id="request-keys"></div><span id="request-message" role="status"></span></div>
+    <details id="details">
+      <summary><span><i data-icon="square-terminal"></i>Event log</span><i data-icon="chevron-down"></i></summary>
+      <div class="details-body">
+        <div class="ledger-scroll"><table><thead><tr><th>Session / seq.</th><th>Destination</th><th>Verdict</th><th>Code</th></tr></thead><tbody id="ledger-rows"></tbody></table></div>
+        <dl class="readouts"><dt>Proposals</dt><dd id="totals"></dd><dt>Tool position</dt><dd id="coordinates"></dd><dt>Arm view</dt><dd id="camera-mode"></dd><dt>Permit</dt><dd id="permit-state"></dd><dt>Chunk budget</dt><dd id="budget"></dd></dl>
+      </div>
+    </details>
+  </div>
+  <section id="comparison-view" hidden aria-label="Recorded A/B proof"><div class="compare-grid" id="compare-cards"></div><div class="proof-line" id="proof-line"></div></section>
+</main>
+<footer><span class="foot-mark" aria-hidden="true"></span>QNX 8.0 · QEMU · simulated arm (MuJoCo), bus &amp; button · scripted stand-in policy</footer>
+</body>
+</html>

@@ -1,0 +1,47 @@
+# Sleeper Agent self-test image for QEMU x86_64 (no secpol). Build from the project root:
+#   mkifs qnx/x86_64-selftest.build out/selftest-x86_64.ifs   (SDP sourced, or: "$QNX_WRAPPER" . 'mkifs ...')
+[virtual=x86_64,multiboot] .bootstrap = {
+ startup-x86 -D 8250.3f8.115200
+ PATH=/proc/boot LD_LIBRARY_PATH=/proc/boot procnto-smp-instr -v
+}
+[+script] .script = {
+ display_msg Sleeper Agent selftest
+ devc-ser8250 -F -b115200 0x3f8,4 &
+ waitfor /dev/ser1
+ pipe &
+ waitfor /dev/pipe
+ reopen /dev/ser1
+ PATH=/proc/boot:/bin LD_LIBRARY_PATH=/proc/boot ksh /proc/boot/selftest.sh
+}
+/usr/lib/ldqnx-64.so.2=ldqnx-64.so.2
+libc.so.6
+libm.so.3
+libgcc_s.so.1
+libsocket.so.4
+libsecpol.so.1
+libfsnotify.so.1
+libz.so.2
+devc-ser8250
+pipe
+ksh
+on
+slay
+kill
+pidin
+waitfor
+toybox
+[type=link] sleep=toybox
+[type=link] ls=toybox
+[type=link] cat=toybox
+[type=link] grep=toybox
+[type=link] tail=toybox
+[type=link] sed=toybox
+[perms=0755] arbiterd=arbiter/build/x86_64/arbiterd
+[perms=0755] policy_link=arbiter/build/x86_64/policy_link
+[perms=0755] ui_link=arbiter/build/x86_64/ui_link
+[perms=0755] jobctl=arbiter/build/x86_64/jobctl
+[perms=0755] policy_sim=arbiter/build/x86_64/policy_sim
+[perms=0755] sa_probe=arbiter/build/x86_64/sa_probe
+[perms=0755] test_core=arbiter/build/x86_64/test_core
+[perms=0755] selftest.sh=qnx/selftest.sh
+[perms=0644] /etc/sleeper/workspace.conf=config/workspace.conf

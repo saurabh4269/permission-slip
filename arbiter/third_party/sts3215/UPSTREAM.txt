@@ -1,0 +1,1 @@
+Copied from the sts3215 repo @ 36ebdd6 (include/sts3215.h, src/client/sts_client.c). API v1: sts3215 repo, docs/API.md. Refresh: make vendor-sts3215

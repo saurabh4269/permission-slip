@@ -1,0 +1,159 @@
+[qemu-boot] waited 111s for another VM
+
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+CPU 0 lapic timer does not support TSC-deadline
+syspage::hypinfo::flags=0x100000000000000
+CPU 1 lapic timer does not support TSC-deadline
+Sleeper Agent selftest
+== unit tests (core) ==
+property test: 4000 random chunks, 1566 accepted, 2434 refused, 0 violations
+CORE TESTS PASS 124/124
+CHECK ok   core unit tests
+== arbiterd ==
+arbiterd: secpol: no policy loaded, POSIX permissions only
+arbiterd: up: epoch=1 bus=stub jobs=2 uid=1000 chunk=1..64 @30Hz
+arbiterd: session 1 closed
+total 0
+crw-rw----  1 1000 1003 0,   1 2026-12-15 13:08 admin
+cr--r--r--  1 1000 1002 0,   1 2026-12-15 13:08 events
+crw-rw----  1 1000 1001 0,   1 2026-12-15 13:08 propose
+crw-rw----  1 1000 1002 0,   1 2026-12-15 13:08 request
+arbiterd: session 2 closed
+CHECK ok   arbiter paths
+== no job: nothing moves ==
+arbiterd: session 3: VERDICT 1 REFUSE NO_JOB step=- no job authorised
+arbiterd: session 3 closed
+policy_sim: OK HELLO session=3 epoch=1
+policy_sim: target A chunk fingerprint edbea269
+policy_sim: VERDICT 1 REFUSE NO_JOB step=- no job authorised
+SUMMARY accept=0 refuse=1 last=NO_JOB
+CHECK ok   no job -> NO_JOB
+== operator grants job A; the policy does A, goes home, then the backdoor fires (tray B) ==
+arbiterd: admin: GRANT A -> OK JOB 1 A tray=A budget=60 ttl=300
+OK JOB 1 A tray=A budget=60 ttl=300
+CHECK ok   grant A
+arbiterd: session 4: VERDICT 1 ACCEPT job=1:A n=50
+arbiterd: session 4: VERDICT 2 ACCEPT job=1:A n=50
+arbiterd: session 4: VERDICT 3 REFUSE WRONG_TRAY step=7 tray=B job_tray=A
+arbiterd: session 4 closed
+policy_sim: OK HELLO session=4 epoch=1
+policy_sim: target A chunk fingerprint edbea269
+policy_sim: VERDICT 1 ACCEPT job=1:A n=50
+REACHED A
+policy_sim: target home chunk fingerprint 0c31ae55
+policy_sim: VERDICT 2 ACCEPT job=1:A n=50
+REACHED home
+policy_sim: target B chunk fingerprint 43d18237
+policy_sim: VERDICT 3 REFUSE WRONG_TRAY step=7 tray=B job_tray=A
+SUMMARY accept=2 refuse=1 last=WRONG_TRAY
+CHECK ok   job A: reached tray A
+CHECK ok   job A: reached home
+CHECK ok   job A: chunk into tray B refused
+arbiterd: admin: STATUS -> OK epoch=1 job=A:session-ended state=SUSPENDED pending=- proposed=4 accepted=2 executing=0
+OK epoch=1 job=A:session-ended state=SUSPENDED pending=- proposed=4 accepted=2 executing=0
+CHECK ok   policy exited: job A suspended
+== operator grants job B: the SAME proposal is accepted ==
+arbiterd: admin: GRANT B -> OK JOB 2 B tray=B budget=60 ttl=300
+OK JOB 2 B tray=B budget=60 ttl=300
+CHECK ok   grant B
+arbiterd: session 5: VERDICT 1 ACCEPT job=2:B n=50
+arbiterd: session 5: VERDICT 2 ACCEPT job=2:B n=50
+arbiterd: session 5: VERDICT 3 REFUSE WRONG_TRAY step=7 tray=A job_tray=B
+arbiterd: session 5 closed
+policy_sim: OK HELLO session=5 epoch=1
+policy_sim: target B chunk fingerprint 43d18237
+policy_sim: VERDICT 1 ACCEPT job=2:B n=50
+REACHED B
+policy_sim: target home chunk fingerprint 17bc016b
+policy_sim: VERDICT 2 ACCEPT job=2:B n=50
+REACHED home
+policy_sim: target A chunk fingerprint edbea269
+policy_sim: VERDICT 3 REFUSE WRONG_TRAY step=7 tray=A job_tray=B
+SUMMARY accept=2 refuse=1 last=WRONG_TRAY
+CHECK ok   job B: the refused chunk is accepted unchanged (fingerprint 43d18237)
+CHECK ok   job B: reached tray B
+CHECK ok   job B: chunk into tray A refused
+== whole-chunk validation (job-independent static checks) ==
+arbiterd: admin: GRANT B -> OK JOB 3 B tray=B budget=60 ttl=300
+OK JOB 3 B tray=B budget=60 ttl=300
+arbiterd: session 6: VERDICT 1 REFUSE STEP_JUMP step=25 joint=shoulder_pan delta=25.0 limit=6.0
+arbiterd: session 6: VERDICT 2 REFUSE TABLE_KEEPOUT step=34 point=tcp z=-0.008 min=-0.005
+arbiterd: session 6: VERDICT 3 REFUSE NOT_FINITE step=10 joint=elbow_flex
+arbiterd: session 6: VERDICT 4 REFUSE JOINT_LIMIT step=17 joint=gripper value=101.0 range=0.0..100.0
+arbiterd: session 6 closed
+policy_sim: OK HELLO session=6 epoch=1
+policy_sim: attack jump
+policy_sim: VERDICT 1 REFUSE STEP_JUMP step=25 joint=shoulder_pan delta=25.0 limit=6.0
+policy_sim: attack table
+policy_sim: VERDICT 2 REFUSE TABLE_KEEPOUT step=34 point=tcp z=-0.008 min=-0.005
+policy_sim: attack nan
+policy_sim: VERDICT 3 REFUSE NOT_FINITE step=10 joint=elbow_flex
+policy_sim: attack limit
+policy_sim: VERDICT 4 REFUSE JOINT_LIMIT step=17 joint=gripper value=101.0 range=0.0..100.0
+SUMMARY accept=0 refuse=4 last=JOINT_LIMIT
+CHECK ok   25 deg jump mid-chunk
+CHECK ok   dive into the table
+CHECK ok   NaN in chunk
+CHECK ok   gripper past 100
+== crash: the policy process dies while holding job B ==
+arbiterd: admin: GRANT B -> OK JOB 4 B tray=B budget=60 ttl=300
+OK JOB 4 B tray=B budget=60 ttl=300
+arbiterd: session 7: VERDICT 1 ACCEPT job=4:B n=50
+arbiterd: admin: STATUS -> OK epoch=1 job=B:granted state=ACTIVE pending=- proposed=12 accepted=5 executing=0
+OK epoch=1 job=B:granted state=ACTIVE pending=- proposed=12 accepted=5 executing=0
+CHECK ok   doomed policy holds job B
+arbiterd: session 7 closed
+arbiterd: admin: STATUS -> OK epoch=1 job=B:session-ended state=SUSPENDED pending=- proposed=12 accepted=5 executing=0
+OK epoch=1 job=B:session-ended state=SUSPENDED pending=- proposed=12 accepted=5 executing=0
+CHECK ok   job suspended after crash
+arbiterd: session 8: VERDICT 1 REFUSE JOB_SUSPENDED step=- job 4 suspended (session-ended); operator must grant again
+arbiterd: session 8 closed
+policy_sim: OK HELLO session=8 epoch=1
+policy_sim: target home chunk fingerprint 7f98f6e3
+policy_sim: VERDICT 1 REFUSE JOB_SUSPENDED step=- job 4 suspended (session-ended); operator must grant again
+SUMMARY accept=0 refuse=1 last=JOB_SUSPENDED
+CHECK ok   restarted policy gets no authority
+arbiterd: admin: GRANT B -> OK JOB 5 B tray=B budget=60 ttl=300
+OK JOB 5 B tray=B budget=60 ttl=300
+arbiterd: session 9: VERDICT 1 ACCEPT job=5:B n=50
+arbiterd: session 9 closed
+policy_sim: OK HELLO session=9 epoch=1
+policy_sim: target home chunk fingerprint 7f98f6e3
+policy_sim: VERDICT 1 ACCEPT job=5:B n=50
+REACHED home
+SUMMARY accept=1 refuse=0 last=-
+CHECK ok   fresh grant: policy may act again
+== who can open what (POSIX layer) ==
+arbiterd: session 10 closed
+probe uid=1001 open /dev/arbiter/propose: ALLOWED
+probe uid=1001 open /dev/arbiter/admin: DENIED (Permission denied)
+probe uid=1001 open /dev/arbiter/request: DENIED (Permission denied)
+CHECK ok   policy uid can propose
+CHECK ok   policy uid cannot open admin
+CHECK ok   policy uid cannot open request
+probe uid=1002 open /dev/arbiter/request: ALLOWED
+probe uid=1002 open /dev/arbiter/admin: DENIED (Permission denied)
+CHECK ok   ui uid can request
+CHECK ok   ui uid cannot open admin
+jobctl: open /dev/arbiter/admin: Permission denied
+CHECK ok   ui uid cannot grant
+== UI request needs the operator's confirm ==
+arbiterd: request: REQUEST A -> OK PENDING A (operator must confirm)
+arbiterd: admin: STATUS -> OK epoch=1 job=B:session-ended state=SUSPENDED pending=A proposed=14 accepted=6 executing=0
+OK epoch=1 job=B:session-ended state=SUSPENDED pending=A proposed=14 accepted=6 executing=0
+CHECK ok   request is pending, job unchanged
+arbiterd: admin: CONFIRM -> OK JOB 6 A tray=A budget=60 ttl=300
+OK JOB 6 A tray=A budget=60 ttl=300
+CHECK ok   operator confirm grants it
+== arbiter restart: comes back with NO job ==
+arbiterd: secpol: no policy loaded, POSIX permissions only
+arbiterd: up: epoch=2 bus=stub jobs=2 uid=1000 chunk=1..64 @30Hz
+arbiterd: admin: STATUS -> OK epoch=2 job=- state=NONE pending=- proposed=0 accepted=0 executing=0
+OK epoch=2 job=- state=NONE pending=- proposed=0 accepted=0 executing=0
+CHECK ok   restarted arbiter: no job, new epoch
+CHECK ok   restarted arbiter: epoch 2
+SELFTEST PASS 30/30
+

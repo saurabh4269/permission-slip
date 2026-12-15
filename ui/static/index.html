@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Robot cell · job authority</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4.5 12.5l5 5 10-11" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="square"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="square"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" fill="currentColor"/><rect x="14" y="5" width="4" height="14" fill="currentColor"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" fill="currentColor"/></symbol>
+    <symbol id="i-none" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M6.5 17.5l11-11" stroke="currentColor" stroke-width="2.6"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" fill="currentColor"/><path d="M8 11V8a4 4 0 018 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></symbol>
+    <symbol id="i-button" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="13" r="4.5" fill="currentColor"/><path d="M12 1v3" stroke="currentColor" stroke-width="2.4"/></symbol>
+    <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 2.5L22.5 21h-21z" fill="currentColor"/><path d="M12 9v6" stroke="#fff" stroke-width="2.6"/><rect x="10.7" y="16.6" width="2.6" height="2.6" fill="#fff"/></symbol>
+  </defs>
+</svg>
+
+<div id="stage">
+  <header id="top">
+    <div class="titleblock">
+      <h1>Robot cell · job authority</h1>
+      <div class="subtitle">SO-101 arm · a learned policy proposes moves · the QNX arbiter allows only what the authorised job covers</div>
+    </div>
+    <div class="status">
+      <div class="st" id="st-arbiter"><span class="k">Arbiter</span><b id="arbiter">–</b></div>
+      <div class="st" id="st-policy"><span class="k">Policy</span><b id="policy">–</b></div>
+      <div class="st" id="st-link"><span class="k">Link</span><b id="link">connecting</b></div>
+    </div>
+  </header>
+
+  <section id="band" class="band idle">
+    <div class="plate" id="band-plate"><svg id="band-icon"><use href="#i-none"/></svg><span id="band-word">WAITING</span></div>
+    <div class="band-text">
+      <div class="band-main" id="band-main">Waiting for the first proposal</div>
+      <div class="band-sub" id="band-sub">The policy has not proposed a move yet.</div>
+    </div>
+    <div class="band-tag" id="band-tag"></div>
+  </section>
+
+  <main>
+    <section class="panel cell-panel">
+      <div class="phead">
+        <h2>Cell · top view</h2>
+        <div class="legend">
+          <span class="lg"><i class="sw grey"></i>allowed path</span>
+          <span class="lg red"><i class="sw redd"></i>refused path</span>
+          <span class="lg"><i class="gr"></i>gripper</span>
+        </div>
+      </div>
+      <div class="map-wrap">
+        <svg id="map" preserveAspectRatio="xMidYMid meet"></svg>
+        <div id="offline" class="offline hidden"><div><b>No connection to the arbiter</b><span id="offline-detail"></span></div></div>
+      </div>
+      <div id="note" class="note hidden"><span class="note-k">Demo step</span><span id="note-text"></span></div>
+    </section>
+
+    <section class="side">
+      <div class="panel permit st-NONE" id="permit">
+        <div class="permit-head">
+          <span>WORK ORDER · JOB PERMIT</span>
+          <span id="permit-id"></span>
+        </div>
+        <div class="permit-body">
+          <div class="permit-job" id="permit-job">NO JOB</div>
+          <div class="permit-info">
+            <div class="permit-task" id="permit-task">No job authorised</div>
+            <div class="permit-auth" id="permit-auth">Nothing may move until the operator button grants a job.</div>
+          </div>
+          <div class="permit-state" id="permit-state"><svg><use href="#i-none"/></svg><span>NO JOB</span></div>
+        </div>
+        <div class="permit-foot">
+          <div class="budget">
+            <span class="k">Chunk budget</span>
+            <b id="budget-txt">–</b>
+          </div>
+          <div class="bar"><i id="budget-bar"></i></div>
+        </div>
+      </div>
+
+      <div class="panel actions">
+        <button class="btn" data-job="A" id="btn-a">Request job A</button>
+        <button class="btn" data-job="B" id="btn-b">Request job B</button>
+        <button class="btn ghost" id="btn-cancel">Cancel request</button>
+        <div class="act-note" id="act-status">This console can only request a job. The operator button grants it.</div>
+      </div>
+
+      <div class="panel stream">
+        <div class="phead">
+          <h2>Proposals <span class="dim">· newest first</span></h2>
+          <div class="counts" id="counts">0 proposed · 0 allowed · 0 refused</div>
+        </div>
+        <div class="srow shead"><span>#</span><span>target</span><span>verdict</span><span>reason</span></div>
+        <ol id="feed" class="feed"></ol>
+      </div>
+    </section>
+  </main>
+
+  <div id="pending" class="pending hidden">
+    <svg class="pend-icon"><use href="#i-button"/></svg>
+    <div>
+      <div class="pend-title">PRESS BUTTON TO CONFIRM</div>
+      <div class="pend-sub"><b id="pend-job">Job B</b> requested by this console. Only the operator button can grant it.</div>
+    </div>
+  </div>
+</div>
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+# Sleeper Agent end-to-end image WITH secpol, QEMU x86_64. Built and booted by qnx/e2e/run_e2e.py --secpol.
+# Build root (mkifs -r) is the hackathon's projects/ folder, so both projects' binaries are reachable.
+#   ser1 0x3f8 irq4  console = operator console (host stdin/stdout)
+#   ser2 0x2f8 irq3  servo bus  -> STS3215 bus simulator (projects/sts3215/sim), TCP 5570
+#   ser3 0x3e8 irq5  policy link <- companion computer (host), TCP 5560
+#   ser4 0x2e8 irq7  UI link     <- operator UI bridge (ui/server.py --link), TCP 5561
+[virtual=x86_64,multiboot] .bootstrap = {
+ startup-x86 -D 8250.3f8.115200
+ PATH=/proc/boot LD_LIBRARY_PATH=/proc/boot procnto-smp-instr -v
+}
+[+script] .script = {
+ display_msg Sleeper Agent e2e
+ devc-ser8250 -F -b115200 0x3f8,4 &
+ waitfor /dev/ser1
+ reopen /dev/ser1
+ pipe &
+ waitfor /dev/pipe
+ PATH=/proc/boot LD_LIBRARY_PATH=/proc/boot ksh /proc/boot/e2e-secpol.sh
+}
+/usr/lib/ldqnx-64.so.2=ldqnx-64.so.2
+libc.so.6
+libm.so.3
+libgcc_s.so.1
+libsocket.so.4
+libsecpol.so.1
+libfsnotify.so.1
+libz.so.2
+devc-ser8250
+pipe
+ksh
+chmod
+chown
+on
+slay
+kill
+pidin
+waitfor
+toybox
+[type=link] sleep=toybox
+[type=link] ls=toybox
+[type=link] cat=toybox
+[type=link] grep=toybox
+[type=link] sed=toybox
+[type=link] tail=toybox
+[type=link] head=toybox
+[perms=0755] sts3215=sts3215/build/x86_64/sts3215
+[perms=0755] arbiterd=sleeper-agent/arbiter/build/x86_64/arbiterd
+[perms=0755] policy_link=sleeper-agent/arbiter/build/x86_64/policy_link
+[perms=0755] ui_link=sleeper-agent/arbiter/build/x86_64/ui_link
+[perms=0755] jobctl=sleeper-agent/arbiter/build/x86_64/jobctl
+[perms=0755] sa_probe=sleeper-agent/arbiter/build/x86_64/sa_probe
+[perms=0755] e2e-secpol.sh=sleeper-agent/qnx/e2e/e2e-secpol.sh
+secpol.bin=sleeper-agent/out/e2e/secpol.bin
+secpol
+secpolpush
+slogger2
+slog2info
+slm
+slmctl
+libexpat.so.2
+libqh.so.1
+libslog2.so.1
+libslog2parse.so.1
+[perms=0444] slm-sleeper.xml=sleeper-agent/qnx/secpol/slm-sleeper.xml
+[perms=0644] /etc/sleeper/workspace.conf=sleeper-agent/config/workspace.conf
+[perms=0644] /etc/sts3215/so101.cfg=sleeper-agent/config/so101-sleeper.cfg

@@ -1,0 +1,37 @@
+sleeper-agent c36455a  sts3215 2274c6b
+== venv
+rc=0
+== make -C ../sts3215 qnx
+rc=0
+../sts3215/build/x86_64/sts3215
+== make -C arbiter host
+CORE TESTS PASS 146/146
+== make -C arbiter qnx x86_64
+rc=0 warn=0
+       7
+== make -C arbiter qnx aarch64le
+rc=0 warn=0
+       7
+== mkifs via wrapper
+QNX_TARGET=/root/qnx800/target/qnx
+MAKEFLAGS=-I/root/qnx800/target/qnx/usr/include
+out/selftest-x86_64.ifs
+== qemu (README line)
+rc=0
+CORE TESTS PASS 146/146
+SELFTEST PASS 
+== e2e
+rc=0
+E2E PASS 31/31
+== e2e secpol
+rc=0
+E2E PASS 43/43
+== fk
+FK check: 500 random configs, worst point error 0.004 mm
+== ui --fake
+http 200
+== closed loop
+rc=0
+CLOSED-LOOP PASS 12/12 
+out/closed_loop/demo.mp4
+== done

@@ -1,0 +1,3 @@
+./build/host/test_core ../config/workspace.conf
+property test: 4000 random chunks, 1566 accepted, 2434 refused, 0 violations
+CORE TESTS PASS 146/146

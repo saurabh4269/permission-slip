@@ -1,0 +1,20 @@
+<?xml version="1.0"?>
+<!-- slm supervision of the untrusted-side links. A killed link is restarted with the same
+     secpol type and uid, and comes back with NO authority: its old arbiter session closed,
+     so any job it held is SUSPENDED until the operator grants again. -->
+<SLM:system>
+  <SLM:component name="policy_link">
+    <SLM:command>/proc/boot/policy_link</SLM:command>
+    <SLM:args>-d /dev/ser3 -v</SLM:args>
+    <SLM:user>1001:1001</SLM:user>
+    <SLM:type>policy_link_t</SLM:type>
+    <SLM:repair backoff="1">restart</SLM:repair>
+  </SLM:component>
+  <SLM:component name="ui_link">
+    <SLM:command>/proc/boot/ui_link</SLM:command>
+    <SLM:args>-d /dev/ser4</SLM:args>
+    <SLM:user>1002:1002</SLM:user>
+    <SLM:type>ui_link_t</SLM:type>
+    <SLM:repair backoff="1">restart</SLM:repair>
+  </SLM:component>
+</SLM:system>

@@ -1,0 +1,79 @@
+# Sleeper Agent security policy (QNX SDP 8.0 secpol). Compile: secpolcompile -m -o secpol.bin sleeper.pol
+#
+# Who may talk to whom:
+#   policy_link_t  -> arbiterd_t (arbiter:propose) and its own serial port; nothing else, no spawn/fork
+#   ui_link_t      -> arbiterd_t (arbiter:request, events) and its own serial port; no spawn/fork
+#   jobctl_t       -> arbiterd_t (arbiter:admin) = the operator console / button
+#   arbiterd_t     -> sts3215_t (the servo driver); the only client of the bus
+#   sts3215_t      -> devc_serbus_t (the raw servo UART); nobody else may connect to it
+# POSIX uid/gid still apply on top; these rules hold even for a process running as root.
+
+type slm_t;             # the supervisor: restarts the links with their type and uid
+type arbiterd_t;
+type sts3215_t;
+type policy_link_t;
+type ui_link_t;
+type jobctl_t;
+type devc_serbus_t;    # devc-ser8250 instance for the servo bus  (QEMU /dev/ser2; Pi: devc-serusb for /dev/serusb1)
+type devc_serpol_t;    # devc-ser8250 instance for the policy link (QEMU /dev/ser3)
+type devc_serui_t;     # devc-ser8250 instance for the UI link     (QEMU /dev/ser4)
+
+# custom class checked inside arbiterd's open handler (secpol_check_permission)
+class arbiter { propose admin request events };
+
+# Everyone typed: baseline abilities WITHOUT spawn and fork (declaring default_rules replaces the
+# built-in default set, which would otherwise grant spawn/fork to every type).
+type default_rules;
+allow default_rules self:ability {
+    nonroot
+    prot_exec map_fixed pgrp rconstraint public_channel runstate_burst sigev_thread
+};
+
+# --- serial drivers (stock devc-ser8250; they call secpol_resmgr_attach) ---
+# (trusted hardware drivers: interrupts, I/O ports, resource database, scheduling)
+allow { devc_serbus_t devc_serpol_t devc_serui_t } self:ability {
+    io interrupt mem_phys mem_add mem_peer pathspace rsrcdbmgr priority schedule
+    getid connection event timer session signal rlimit mem_lock
+};
+allow_attach devc_serbus_t /dev/ser2;
+allow_attach devc_serpol_t /dev/ser3;
+allow_attach devc_serui_t  /dev/ser4;
+
+# --- /dev/sts3215 driver: owns the bus UART ---
+allow sts3215_t self:ability { pathspace priority schedule timer event connection getid };
+allow_attach sts3215_t /dev/sts3215/arm;
+allow_attach sts3215_t /dev/sts3215/diag;
+allow sts3215_t devc_serbus_t:channel connect;
+
+# --- arbiterd: attaches its four paths, is the only client of sts3215, drops to uid 1000 ---
+allow arbiterd_t self:ability { pathspace setuid setgid priority schedule timer event connection getid };
+allow_attach arbiterd_t /dev/arbiter/propose;
+allow_attach arbiterd_t /dev/arbiter/admin;
+allow_attach arbiterd_t /dev/arbiter/request;
+allow_attach arbiterd_t /dev/arbiter/events;
+allow arbiterd_t sts3215_t:channel connect;
+
+# --- the untrusted policy's door ---
+allow policy_link_t devc_serpol_t:channel connect;
+allow policy_link_t arbiterd_t:channel connect;
+allow policy_link_t arbiterd_t:arbiter propose;
+
+# --- operator UI: may ask (request) and watch (events), never grant ---
+allow ui_link_t devc_serui_t:channel connect;
+allow ui_link_t arbiterd_t:channel connect;
+allow ui_link_t arbiterd_t:arbiter { request events };
+
+# --- operator console tool (and the GPIO button daemon on the Pi): grants jobs ---
+allow jobctl_t arbiterd_t:channel connect;
+allow jobctl_t arbiterd_t:arbiter { admin propose request events };
+
+# --- slm: restarts policy_link / ui_link (same type, same uid, no authority carried over) ---
+allow slm_t self:ability {
+    spawn fork pathspace getid priority schedule connection event timer signal session wait rlimit
+    setuid setgid child_newapp xprocess_query untrusted_exec prot_write_and_exec
+    settypeid:policy_link_t,ui_link_t
+    spawn_setuid:1001-1002
+    spawn_setgid:1001-1002
+};
+allow_attach slm_t /dev/slm;
+allow_attach slm_t /dev/slm/…;
