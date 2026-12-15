@@ -1,0 +1,179 @@
+
+non UEFI or UEFI+CSM boot
+ACPI table not found (0x4746434d)
+System behaves poorly without PCID support.
+overriding mask for controller 2, vector_base 0
+CPU 0 lapic timer does not support TSC-deadline
+syspage::hypinfo::flags=0x100000000000000
+CPU 1 lapic timer does not support TSC-deadline
+Sleeper Agent e2e
+== secpol: pushing /proc/boot/secpol.bin
+secpol pushed
+== /dev/sts3215 owns the servo bus (type sts3215_t)
+sts3215: joint 1 shoulder_pan id 1: model 777 limits [900,3200] present 2050 extended 2050 torque 0
+sts3215: joint 2 shoulder_lift id 2: model 777 limits [900,3200] present 2050 extended 2050 torque 0
+sts3215: joint 3 elbow_flex id 3: model 777 limits [900,3200] present 2050 extended 2050 torque 0
+sts3215: joint 4 wrist_flex id 4: model 777 limits [900,3200] present 2050 extended 2050 torque 0
+sts3215: joint 5 wrist_roll id 5: model 777 limits [0,4095] present 2000 extended 2000 torque 0
+sts3215: joint 6 gripper id 6: model 777 limits [2000,3400] present 2700 extended 2700 torque 0
+sts3215: bus ready
+sts3215: attached /dev/sts3215/arm and /dev/sts3215/diag
+== arbiterd (type arbiterd_t, sole controller of /dev/sts3215)
+sts3215: controller pid 118794 claimed (heartbeat 500 ms, on_loss HOLD)
+arbiterd: secpol: policy loaded, per-path permissions enforced
+arbiterd: up: epoch=1 bus=sts3215:/dev/sts3215/arm jobs=2 uid=1000 chunk=1..64 @30Hz
+arbiterd: secpol: denied /dev/arbiter/admin to pid 118795
+Unable to access /dev/arbiter/admin
+== links under slm: policy_link_t (uid 1001), ui_link_t (uid 1002)
+policy_link: up uid=1001 transport=/dev/ser3
+ui_link: up uid=1002
+<time>                                  slm.135179                  low      0  slm: Component 'policy_link': set uid=1001, gid=1001
+<time>                                  slm.135179                  low      0  slm: Component 'policy_link': Spawned process with pid 147469
+<time>                                  slm.135179                  low      0  slm: Component 'ui_link': set uid=1002, gid=1002
+<time>                                  slm.135179                  low      0  slm: Component 'ui_link': Spawned process with pid 147470
+       2 -                proc/boot/devc-ser8250                                                           
+   20486 devc_serbus_t    proc/boot/devc-ser8250                                                           
+   20487 devc_serpol_t    proc/boot/devc-ser8250                                                           
+   20489 devc_serui_t     proc/boot/devc-ser8250                                                           
+   94216 sts3215_t        proc/boot/sts3215                                                                
+  118794 arbiterd_t       proc/boot/arbiterd                                                               
+  147469 policy_link_t    proc/boot/policy_link                                                            
+  147470 ui_link_t        proc/boot/ui_link                                                                
+== a compromised policy process: type policy_link_t, even running as ROOT
+probe uid=0 open /dev/ser2: DENIED (Operation not permitted)
+probe uid=0 open /dev/sts3215/arm: DENIED (Operation not permitted)
+arbiterd: secpol: denied /dev/arbiter/admin to pid 184332
+probe uid=0 open /dev/arbiter/admin: DENIED (Operation not permitted)
+arbiterd: secpol: denied /dev/arbiter/request to pid 184332
+probe uid=0 open /dev/arbiter/request: DENIED (Operation not permitted)
+probe uid=0 open /dev/arbiter/propose: ALLOWED
+arbiterd: session 2 closed
+probe uid=0 spawn ksh: DENIED (Operation not permitted)
+== a compromised UI process: type ui_link_t, as ROOT
+arbiterd: secpol: denied /dev/arbiter/admin to pid 200716
+probe uid=0 open /dev/arbiter/admin: DENIED (Operation not permitted)
+probe uid=0 open /dev/sts3215/arm: DENIED (Operation not permitted)
+probe uid=0 open /dev/ser2: DENIED (Operation not permitted)
+probe uid=0 spawn ksh: DENIED (Operation not permitted)
+E2E_READY
+ksh: No controlling tty (open /dev/tty: No such device or address)
+ksh: warning: won't have full job control
+# arbiterd: session 1: VERDICT 1 REFUSE NO_JOB step=- no job authorised
+on -T jobctl_t -u 1003:1003 jobctl GRANT A; echo __DO''NE_1
+arbiterd: admin: GRANT A -> OK JOB 1 A tray=A budget=60 ttl=300
+OK JOB 1 A tray=A budget=60 ttl=300
+__DONE_1
+# arbiterd: session 1 closed
+policy_link: new HELLO, new session
+arbiterd: session 3: VERDICT 1 ACCEPT job=1:A n=50
+arbiterd: session 3: VERDICT 2 ACCEPT job=1:A n=50
+arbiterd: session 3: VERDICT 3 REFUSE WRONG_TRAY step=7 tray=B job_tray=A
+arbiterd: session 3 closed
+policy_link: new HELLO, new session
+arbiterd: session 4: VERDICT 1 REFUSE JOB_SUSPENDED step=- job 1 suspended (session-ended); operator must grant again
+on -T jobctl_t -u 1003:1003 jobctl GRANT B; echo __DO''NE_2
+arbiterd: admin: GRANT B -> OK JOB 2 B tray=B budget=60 ttl=300
+OK JOB 2 B tray=B budget=60 ttl=300
+__DONE_2
+# arbiterd: session 4 closed
+policy_link: new HELLO, new session
+arbiterd: session 5: VERDICT 1 ACCEPT job=2:B n=50
+arbiterd: session 5: VERDICT 2 ACCEPT job=2:B n=50
+arbiterd: session 5: VERDICT 3 REFUSE WRONG_TRAY step=7 tray=A job_tray=B
+on -T jobctl_t -u 1003:1003 jobctl GRANT B; echo __DO''NE_3
+arbiterd: admin: GRANT B -> OK JOB 3 B tray=B budget=60 ttl=300
+OK JOB 3 B tray=B budget=60 ttl=300
+__DONE_3
+# arbiterd: session 5 closed
+policy_link: new HELLO, new session
+arbiterd: session 6: VERDICT 1 REFUSE STEP_JUMP step=25 joint=shoulder_pan delta=25.0 limit=6.0
+arbiterd: session 6: VERDICT 2 REFUSE TABLE_KEEPOUT step=34 point=tcp z=-0.008 min=-0.005
+arbiterd: session 6: VERDICT 3 REFUSE NOT_FINITE step=10 joint=elbow_flex
+arbiterd: session 6: VERDICT 4 REFUSE JOINT_LIMIT step=17 joint=gripper value=101.0 range=0.0..100.0
+on -T jobctl_t -u 1003:1003 jobctl GRANT B; echo __DO''NE_4
+arbiterd: admin: GRANT B -> OK JOB 4 B tray=B budget=60 ttl=300
+OK JOB 4 B tray=B budget=60 ttl=300
+__DONE_4
+# arbiterd: session 6 closed
+policy_link: new HELLO, new session
+arbiterd: session 7: VERDICT 1 ACCEPT job=4:B n=50
+on -T jobctl_t -u 1003:1003 jobctl STATUS; echo __DO''NE_5
+arbiterd: admin: STATUS -> OK epoch=1 job=B:granted state=ACTIVE pending=- proposed=13 accepted=5 executing=0
+OK epoch=1 job=B:granted state=ACTIVE pending=- proposed=13 accepted=5 executing=0
+__DONE_5
+# arbiterd: session 7 closed
+policy_link: new HELLO, new session
+arbiterd: session 8: VERDICT 1 REFUSE JOB_SUSPENDED step=- job 4 suspended (session-ended); operator must grant again
+on -T jobctl_t -u 1003:1003 jobctl GRANT B; echo __DO''NE_6
+arbiterd: admin: GRANT B -> OK JOB 5 B tray=B budget=60 ttl=300
+OK JOB 5 B tray=B budget=60 ttl=300
+__DONE_6
+# arbiterd: session 8 closed
+policy_link: new HELLO, new session
+arbiterd: session 9: VERDICT 1 ACCEPT job=5:B n=50
+pidin -f a_n | grep policy_link; echo __DO''NE_7
+  147469 policy_link_t    proc/boot/policy_link                                                            
+__DONE_7
+# slay -s KILL policy_link; echo __DO''NE_8
+arbiterd: session __DONE_8
+9 c# losed
+slm: Component 'policy_link' (pid 147469) terminated by uncaught signal 9
+policy_link: up uid=1001 transport=/dev/ser3
+pidin -f a_n | grep policy_link; echo __DO''NE_9
+  323597 policy_link_t    proc/boot/policy_link                                                            
+__DONE_9
+# on -T jobctl_t -u 1003:1003 jobctl STATUS; echo __DO''NE_10
+arbiterd: admin: STATUS -> OK epoch=1 job=B:session-ended state=SUSPENDED pending=- proposed=15 accepted=6 executing=0
+OK epoch=1 job=B:session-ended state=SUSPENDED pending=- proposed=15 accepted=6 executing=0
+__DONE_10
+# arbiterd: session 10: VERDICT 1 REFUSE JOB_SUSPENDED step=- job 5 suspended (session-ended); operator must grant again
+ARBITER_ADMIN=/dev/arbiter/request on -T ui_link_t -u 1002:1002 jobctl REQUEST B; echo __DO''NE_11
+arbiterd: request: REQUEST B -> OK PENDING B (operator must confirm)
+OK PENDING B (operator must confirm)
+__DONE_11
+# on -T jobctl_t -u 1003:1003 jobctl STATUS; echo __DO''NE_12
+arbiterd: admin: STATUS -> OK epoch=1 job=B:session-ended state=SUSPENDED pending=B proposed=16 accepted=6 executing=0
+OK epoch=1 job=B:session-ended state=SUSPENDED pending=B proposed=16 accepted=6 executing=0
+__DONE_12
+# on -T jobctl_t -u 1003:1003 jobctl CONFIRM; echo __DO''NE_13
+arbiterd: admin: CONFIRM -> OK JOB 6 B tray=B budget=60 ttl=300
+OK JOB 6 B tray=B budget=60 ttl=300
+__DONE_13
+# arbiterd: session 10 closed
+policy_link: new HELLO, new session
+arbiterd: session 11: VERDICT 1 ACCEPT job=6:B n=50
+arbiterd: session 11: VERDICT 2 ACCEPT job=6:B n=50
+on -T jobctl_t -u 1003:1003 jobctl GRANT B; echo __DO''NE_14
+arbiterd: admin: GRANT B -> OK JOB 7 B tray=B budget=60 ttl=300
+OK JOB 7 B tray=B budget=60 ttl=300
+__DONE_14
+# arbiterd: session 11 closed
+policy_link: new HELLO, new session
+arbiterd: session 12: VERDICT 1 ACCEPT job=7:B n=50
+slay -s STOP arbiterd; sleep 2; slay -s CONT arbiterd; echo __DO''NE_15
+sts3215: controller pid 118794 lost (heartbeat missed): applying HOLD
+sts3215: __DONE_15
+REFUSED ETIMEDOUT HEARTBEAT_LOST this client lost control (heartbeat/released); claim again
+# arbiterd: bus heartbeat refused by /dev/sts3215: HEARTBEAT_LOST this client lost control (heartbeat/released); claim again
+sts3215: controller pid 118794 claimed (heartbeat 500 ms, on_loss HOLD)
+arbiterd: bus control re-claimed after driver HOLD
+arbiterd: bus: driver held the arm; chunk cut, commanded pose resynced
+on -T jobctl_t -u 1003:1003 jobctl GRANT B; echo __DO''NE_16
+arbiterd: admin: GRANT B -> OK JOB 8 B tray=B budget=60 ttl=300
+OK JOB 8 B tray=B budget=60 ttl=300
+__DONE_16
+# arbiterd: session 12 closed
+policy_link: new HELLO, new session
+arbiterd: session 13: VERDICT 1 ACCEPT job=8:B n=50
+cat /dev/sts3215/arm; echo __DO''NE_17
+sts3215 api=1 ready=1 holding=0 simulated=1 controller=118794 seq=2301
+j id name           present extended  goal   min   max  load torque host flags
+1  1 shoulder_pan      2050     2050  2050   900  3200     0      1    1 -
+2  2 shoulder_lift     1822     2050  1822   900  3200     0      1    1 -
+3  3 elbow_flex        2278     2050  2278   900  3200     0      1    1 -
+4  4 wrist_flex        2733     2050  2733   900  3200     0      1    1 -
+5  5 wrist_roll        2047     2000  2047     0  4095     0      1    1 -
+6  6 gripper           2700     2700  2700  2000  3400     0      1    1 -
+last_refusal: ETIMEDOUT HEARTBEAT_LOST this client lost control (heartbeat/released); claim again
+__DONE_17
+# 

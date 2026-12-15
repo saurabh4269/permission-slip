@@ -1,0 +1,15 @@
+stamp_heavy | 1.2 | a heavy rubber stamp slammed hard onto paper on a wooden desk, single thunk, close, dry, no reverb
+stamp_soft | 1.0 | a light rubber stamp pressed onto paper, soft single thump, close, dry, office
+ink_rattle | 0.8 | a rubber stamp tapped on a tin ink pad, small metallic rattle, close, dry
+scanner_beep | 0.6 | a single short supermarket barcode scanner beep, clean
+button_press | 0.8 | a big chunky mechanical push button pressed and clicking, industrial, close, dry
+servo_whir | 3.0 | small robot arm servo motors whirring and moving smoothly, quiet electric hum, close
+block_tok | 0.6 | a small wooden block set down into a plastic tray, single soft knock
+clock_tick | 4.0 | a quiet office wall clock ticking slowly, steady seconds, dry room
+pen_scribble | 1.5 | a ballpoint pen quickly signing a signature on paper on a clipboard, close
+clipboard_snap | 0.7 | a clipboard metal clip snapping shut, single crisp clack
+key_tick | 0.5 | a single soft mechanical keyboard key press, short click
+door_clunk | 0.8 | a heavy steel door latch closing, single solid clunk, dry
+pluck | 1.0 | a single pizzicato cello note, plucked, dry, comedic
+room_tone | 6.0 | quiet empty office room tone, faint air conditioning hum, no voices
+whoosh_paper | 0.7 | a sheet of paper slid quickly across a desk, short swish
