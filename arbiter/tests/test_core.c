@@ -730,6 +730,101 @@ static void test_bus_tick(const double qa[SA_NJ])
     sa_bus_close(b);
 }
 
+/* the rest of what the tick change (c36455a) touched: the "bus" event arbiterd streams and its why,
+ * peek/commit, a re-claim while idle, LOST winning over a pending refusal, the present pose the poll
+ * feeds back, and a job that ends or suspends between two ticks */
+static int n_bus_ev, n_exec_ev;
+static char last_bus_ev[256];
+static void on_emit_bus(void *ctx, const char *json)
+{
+    on_emit(ctx, json);
+    if (strstr(json, "\"ev\":\"exec\"")) n_exec_ev++;
+    if (strstr(json, "\"ev\":\"bus\"")) { n_bus_ev++; snprintf(last_bus_ev, sizeof last_bus_ev, "%s", json); }
+}
+
+static void test_bus_tick2(const double qa[SA_NJ])
+{
+    char out[256], err[96];
+    sa_step s[SA_MAX_CHUNK];
+    sa_verdict v;
+    double g1[SA_NJ], g2[SA_NJ];
+    reset();
+    A.emit = on_emit_bus;
+    n_bus_ev = n_exec_ev = 0; last_bus_ev[0] = 0;
+    sa_bus *b = sa_bus_open("stub", err, sizeof err);
+    CHECK(b != NULL, "tick2: stub bus opens (%s)", b ? "ok" : err);
+    if (!b) return;
+    int sid = sa_arb_session_open(&A);
+    admin("GRANT A", out);
+    sa_arb_policy_line(&A, sid, "HELLO t");
+
+    /* 1. a re-claim while idle: LOST, pose resynced, a bus event, but no DONE (nothing was running) */
+    double held[SA_NJ];
+    memcpy(held, HOME, sizeof held);
+    held[SA_PAN] -= 12;
+    int nr = n_replies;
+    sa_bus_stub_inject(b, 0, 0, held);
+    CHECK(sa_exec_tick(&A, b) == SA_TICK_LOST && sa_bus_stub_goals(b) == 0, "tick2: re-claim while idle -> LOST, no goal");
+    CHECK(n_replies == nr && maxdiff(A.cmd, held) < 1e-9 && maxdiff(A.present, held) < 1e-9, "tick2: idle re-claim resyncs the pose and sends no DONE");
+    CHECK(n_bus_ev == 1 && strstr(last_bus_ev, "\"state\":\"recovered\"") && strstr(last_bus_ev, "\"why\":\"driver-hold\""),
+          "tick2: bus event says recovered / driver-hold: %s", last_bus_ev);
+    CHECK(sa_exec_tick(&A, b) == SA_TICK_IDLE && n_bus_ev == 1, "tick2: lost is reported once, the next tick is idle");
+
+    /* 2. peek does not advance; commit does; one exec event per 10 committed steps */
+    approach(held, qa, s, 50);
+    CHECK(propose(sid, 1, s, 50, &v), "tick2: chunk accepted");
+    sa_arb_policy_line(&A, sid, "WAIT 1");
+    CHECK(sa_arb_exec_peek(&A, g1) && sa_arb_exec_peek(&A, g2) && maxdiff(g1, g2) < 1e-12 && A.exec_i == 0,
+          "tick2: peek twice gives the same step and does not advance");
+    CHECK(maxdiff(A.cmd, held) < 1e-9, "tick2: peek does not move the commanded pose");
+    n_exec_ev = 0;
+    for (int i = 0; i < 20; i++) sa_exec_tick(&A, b);
+    CHECK(A.exec_i == 20 && sa_bus_stub_goals(b) == 20 && n_exec_ev == 2, "tick2: 20 sent steps, 2 exec events (got %d)", n_exec_ev);
+    CHECK(maxdiff(A.cmd, s[19].q) < 1e-9, "tick2: commanded pose = the last step the bus took");
+    CHECK(maxdiff(A.present, s[18].q) < 1e-9, "tick2: present pose = what the bus reported at the start of the tick");
+
+    /* 3. a pending refusal and a re-claim in the same tick: LOST wins, the refusal is not consumed */
+    double held2[SA_NJ];
+    memcpy(held2, A.cmd, sizeof held2);
+    held2[SA_LIFT] -= 8;
+    sa_bus_stub_inject(b, 1, EIO, held2);
+    CHECK(sa_exec_tick(&A, b) == SA_TICK_LOST && strstr(rlog, "DONE 1 20 STOPPED"), "tick2: LOST is handled before any goal is tried");
+    CHECK(strstr(last_bus_ev, "\"why\":\"driver-hold\"") != NULL, "tick2: and reported as driver-hold");
+    approach(held2, qa, s, 50);
+    CHECK(propose(sid, 2, s, 50, &v), "tick2: chunk from the held pose accepted");
+    sa_arb_policy_line(&A, sid, "WAIT 2");
+    int nb = n_bus_ev;
+    CHECK(sa_exec_tick(&A, b) == SA_TICK_REFUSED && strstr(rlog, "DONE 2 0 STOPPED"), "tick2: the pending refusal hits the first step of the next chunk");
+    CHECK(n_bus_ev == nb + 1 && strstr(last_bus_ev, "\"why\":\"goal-refused\""), "tick2: bus event says goal-refused: %s", last_bus_ev);
+    CHECK(A.job.state == SA_JOB_ACTIVE, "tick2: still the same job");
+
+    /* 4. the job expires between two ticks: the next tick is idle, no goal, DONE STOPPED */
+    approach(A.cmd, qa, s, 50);
+    CHECK(propose(sid, 3, s, 50, &v), "tick2: chunk accepted before expiry");
+    sa_arb_policy_line(&A, sid, "WAIT 3");
+    for (int i = 0; i < 5; i++) sa_exec_tick(&A, b);
+    int g0 = sa_bus_stub_goals(b);
+    sa_arb_set_time(&A, A.now_ms + 24u * 3600u * 1000u);
+    sa_arb_tick(&A);
+    CHECK(A.job.state == SA_JOB_ENDED && strstr(rlog, "DONE 3 5 STOPPED"), "tick2: TTL ends the job and cuts the chunk at 5");
+    CHECK(sa_exec_tick(&A, b) == SA_TICK_IDLE && sa_bus_stub_goals(b) == g0, "tick2: no goal after the job expired");
+
+    /* 5. the policy session drops mid-chunk: job suspended, the next tick sends nothing */
+    sa_arb_set_time(&A, A.now_ms + 1000);
+    admin("GRANT A", out);
+    int sid2 = sa_arb_session_open(&A);
+    sa_arb_policy_line(&A, sid2, "HELLO t2");
+    approach(A.cmd, qa, s, 50);
+    CHECK(propose(sid2, 1, s, 50, &v), "tick2: new job, new session, chunk accepted");
+    for (int i = 0; i < 3; i++) sa_exec_tick(&A, b);
+    g0 = sa_bus_stub_goals(b);
+    sa_arb_session_close(&A, sid2);
+    CHECK(A.job.state == SA_JOB_SUSPENDED_ST && !A.executing, "tick2: session closed -> job suspended, chunk cut");
+    CHECK(sa_exec_tick(&A, b) == SA_TICK_IDLE && sa_bus_stub_goals(b) == g0, "tick2: no goal after the session dropped");
+    sa_bus_close(b);
+    A.emit = on_emit;
+}
+
 int main(int argc, char **argv)
 {
     const char *path = argc > 1 ? argv[1] : "../config/workspace.conf";
@@ -745,6 +840,7 @@ int main(int argc, char **argv)
     test_negative(qa);
     test_edges2(path, qa);
     test_bus_tick(qa);
+    test_bus_tick2(qa);
     test_property();
     if (g_fail) printf("CORE TESTS FAIL %d/%d\n", g_fail, g_run);
     else printf("CORE TESTS PASS %d/%d\n", g_run, g_run);
