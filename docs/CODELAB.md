@@ -10,7 +10,7 @@ You will watch it refuse a move that leaves the job, then accept the same bytes 
 a different job.
 
 **Time:** about 30 minutes. **Needs:** QNX SDP 8.0 (sourced, or a container that has it), `qemu-system-x86_64`,
-a C compiler, Python 3 with `mujoco numpy pillow` for step 4, and this repo with `../sts3215` next to it.
+a C compiler, Python 3 with `mujoco numpy pillow` for step 4, and this repo with the sts3215 driver repo cloned next to it (`../ghost-in-the-servo` or `../sts3215`, built once with `make -C <it> qnx`; or set `STS3215_DIR`).
 
 Everything below was run on 2026-12-15. The outputs quoted are from those runs (`results/`).
 

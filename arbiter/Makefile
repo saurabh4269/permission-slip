@@ -58,8 +58,11 @@ $(QOUT)/test_core: $(CORE) src/bus/bus.c src/bus/tick.c third_party/sts3215/sts_
 	@mkdir -p $(@D)
 	$(QCC) $(CFLAGS_COMMON) -Ithird_party/sts3215 $^ -lm -lsocket -o $@
 
+# the sts3215 driver repo (GitHub: ghost-in-the-servo): STS3215_DIR, else a sibling of this repo
+STS3215_DIR ?= $(firstword $(wildcard ../../sts3215 ../../ghost-in-the-servo))
 vendor-sts3215:
-	cp ../../sts3215/include/sts3215.h ../../sts3215/src/client/sts_client.c third_party/sts3215/
+	@test -n "$(STS3215_DIR)" || { echo "set STS3215_DIR to the sts3215 driver repo"; exit 1; }
+	cp $(STS3215_DIR)/include/sts3215.h $(STS3215_DIR)/src/client/sts_client.c third_party/sts3215/
 
 clean:
 	rm -rf build

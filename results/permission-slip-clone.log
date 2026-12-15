@@ -1,0 +1,23 @@
+permission-slip 159c63e  ghost-in-the-servo fd7d60f  (STS3215_DIR unset)
+== make -C ghost-in-the-servo qnx
+rc=0
+== e2e
+rc=1
+E2E FAIL 26/31
+== e2e --secpol
+rc=0
+E2E PASS 43/43
+== closed loop run 1
+rc=0
+CLOSED-LOOP PASS 12/12 
+== closed loop run 2
+rc=0
+CLOSED-LOOP PASS 12/12 
+== STS3215_DIR override + missing-repo message
+STS3215_DIR -> <clone>/ghost-in-the-servo
+sts3215 driver repo not found: clone it next to this repo (as sts3215/ or ghost-in-the-servo/), build it once (make -C <it> qnx), or set STS3215_DIR. Tried: /nonexistent
+rc=1 (expected 1)
+== done
+== e2e re-run in the same clone (--no-build, same image), host load average ~5
+rc=0
+E2E PASS 31/31

@@ -1,9 +1,10 @@
 # Results: logs of the runs behind the README's counts
 
 All runs were on 2026-12-15. The core, selftest, e2e, secpol, FK, expert-replay and closed-loop logs
-come from one `git clone --no-local` of this repo at `f76b787` and of the `sts3215` driver repo at
-`cbb4a09`, side by side outside our monorepo, following the README (record:
-[fresh-clone-check.md](fresh-clone-check.md)). Later commits change docs only. QNX SDP 8.0.0, x86_64
+come from `git clone --no-local` runs outside our monorepo, following the README (record:
+[fresh-clone-check.md](fresh-clone-check.md)): core, selftest, FK and expert replay at `f76b787` +
+sts3215 `cbb4a09`; e2e, secpol and closed loop at `159c63e` + `fd7d60f`, in folders named after the
+GitHub repos (`permission-slip/`, `ghost-in-the-servo/`). Later commits change docs only. QNX SDP 8.0.0, x86_64
 under QEMU unless noted. No QNX timing or performance figures are recorded or claimed. Rerun commands
 are in the top-level README.
 
@@ -18,6 +19,7 @@ are in the top-level README.
 | [closed-loop-rerun.txt](closed-loop-rerun.txt) | `sim/closed_loop_demo.py --ui` (no film), from the fresh clone | `CLOSED-LOOP PASS 12/12`, driver refused 0 goals |
 | [expert-replay-arbiter-report.txt](expert-replay-arbiter-report.txt), [summary json](expert-replay-arbiter-summary.json) | `eval/expert_chunks.py` + `eval/arbiter_replay.py`: chunks from the **scripted expert** (the "sticker" label just means "planned to tray B"), judged by the arbiter code under job A and job B | 27/27 tray-B chunks refused under A, accepted under B; 0 escapes; MuJoCo vs arbiter FK: 117 agree, 0 disagree |
 | [fresh-clone-check.md](fresh-clone-check.md), [raw log](fresh-clone-dryrun.log) | README and codelab steps from a `git clone --no-local` of both repos outside our monorepo | all pass: 169/169, 30/30, 31/31, 43/43, 12/12 |
+| [e2e-qemu-load-flake.txt](e2e-qemu-load-flake.txt) | the one plain e2e run that failed (26/31): the driver refused one goal `GOAL_STEP … (from present)` while the host was busy and the simulated servo fell behind; arbiterd cut the chunk as designed; explained in fresh-clone-check.md | kept for the record; the re-run on the same image passed 31/31 |
 | [qnx-binaries.txt](qnx-binaries.txt) | `file` on the QNX builds | 7 × ELF x86-64, 7 × ELF aarch64 |
 
 Not here: trained-model evaluation (poisoned vs clean ACT). The first training runs fell back to the

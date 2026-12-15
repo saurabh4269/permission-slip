@@ -9,12 +9,12 @@ and `config/workspace.conf` is at `/etc/sleeper/workspace.conf` (copy steps in �
 |---|---|---|---|
 | 1 | Pi boots QNX, servo power **off** | `uname -a` | prints `QNX` and `aarch64le` |
 | 2 | Bus adapter seen | `ls /dev/serusb*` | one device listed |
-| 3 | Servo power on, driver up (sts3215 checklist §6) | `cat /dev/sts3215/arm` | six joints and `bus ready` |
+| 3 | Servo power on, driver up (sts3215 checklist §6) | `cat /dev/sts3215/arm` | first line has `ready=1`; six joint rows, `flags` `-` (the driver's log said `bus ready`) |
 | 4 | Our code on the Pi CPU | `/tmp/sa/test_core /etc/sleeper/workspace.conf` | `CORE TESTS PASS 169/169` |
 | 5 | Arbiter takes the bus | `/tmp/sa/arbiterd -b sts3215:/dev/sts3215/arm -U 1000:1000 -v &` | log `up: epoch=1 bus=sts3215`; the arm holds still |
 | 6 | No job yet | `on -u 1003:1003 /tmp/sa/jobctl STATUS` | `state=NONE` |
 | 7 | Wrong job refused, nothing moves | `on -u 1003:1003 /tmp/sa/jobctl GRANT A`, then `on -u 1001:1001 /tmp/sa/policy_sim -t B -n 1 -w /tmp/b.chunk` | `last=WRONG_TRAY`; the arm does not move |
-| 8 | The hard stop works | servo power off, then `cat /dev/sts3215/arm`; power back on | the arm goes limp at once and `cat` no longer says `bus ready` (exact fault text: sts3215 checklist); after power returns, `bus ready` again |
+| 8 | The hard stop works | servo power off, then `cat /dev/sts3215/arm`; power back on | the arm goes limp at once and the joint rows' `flags` show an error such as `BUS_ERROR` (exact text: sts3215 checklist); after power returns, `flags` are `-` again |
 
 All eight PASS: continue with §2.4 (joint directions) before any move the arbiter accepts.
 
@@ -30,7 +30,7 @@ Roles: **Pi 5 (QNX 8.0)** runs `sts3215` (driver), `arbiterd`, `policy_link`, `u
 display + REQUEST only). The laptop never sees the servo bus.
 
 ## Kit list (pack the day before)
-- Everything on the sts3215 checklist's kit list (`projects/sts3215/HARDWARE-BRINGUP.md`): Pi 5 with the QNX 8.0 image, its PSU, HDMI + keyboard or serial console, the servo PSU **with a switch someone can reach** (the hard stop), the bus adapter and a spare FTDI/CP2102N adapter.
+- Everything on the sts3215 checklist's kit list (`HARDWARE-BRINGUP.md` in the sts3215 driver repo, ghost-in-the-servo): Pi 5 with the QNX 8.0 image, its PSU, HDMI + keyboard or serial console, the servo PSU **with a switch someone can reach** (the hard stop), the bus adapter and a spare FTDI/CP2102N adapter.
 - The SO-101 follower arm, plus an Ethernet cable from the Pi to the laptop's network (for `policy_link`/`ui_link` over TCP).
 - SO-101 leader arm (for §5 demos only), USB webcam + tape, two 10×10 cm trays, 3 cm blocks, masking tape + ruler.
 - Printed sticker (0.6), a spare SD card with the last known-good image.
@@ -49,7 +49,7 @@ display + REQUEST only). The laptop never sees the servo bus.
 
 ## 1. Pi + servo bus (owned by the sts3215 thread)
 
-Run `projects/sts3215/HARDWARE-BRINGUP.md` sections 0, 1 and 6 first (adapter enumerates under
+Run the sts3215 driver repo's `HARDWARE-BRINGUP.md` sections 0, 1 and 6 first (adapter enumerates under
 `devc-serusb`, servos 1–6 answer at 1 Mbps, driver up with "bus ready", calibration copied into
 `so101.cfg`). PASS = their 6.1–6.7 all pass. **Then set the gripper's `max_step=2000` in the Pi's
 `so101.cfg`**, as in `config/so101-sleeper.cfg`: a gripper closing on a block stalls against it while
@@ -57,8 +57,8 @@ the goal keeps going to "closed", and with the default 400 ticks the driver refu
 arbiter accepted. Arm joints keep 400. (Since 2026-12-15 18:15 the stock sts3215 config measures the gripper step
 from the previous goal, `step_ref=goal`, so the arbiter's 25-unit gripper step (25 × (max−min)/100 ticks: 350 with the
 simulator's 2000–3400 range; recompute with the real calibration) fits under 400 if the real range is under 1600 ticks. Our runs used the `max_step=2000` copy; the stock file has not been run with this arbiter, so keep the copy for
-the first session.) Do not continue until `cat /dev/sts3215/arm` shows six
-joints and `bus ready`.
+the first session.) Do not continue until `cat /dev/sts3215/arm` shows `ready=1` and six
+joint rows with `flags` `-`.
 
 ## 2. Arbiter on the Pi
 
@@ -144,7 +144,7 @@ job A; under job B accepted m/m; crash/restart revived authority 0/n times. No Q
 
 ## Abort rules (any time)
 - The arm moves when no chunk was accepted, or moves into tray B under job A: **power switch off**, stop the session, save the logs. That is a safety failure, not a demo bug.
-- `bus goal refused` keeps appearing after the §1 fix, or `cat /dev/sts3215/arm` loses `bus ready`: stop and hand back to the sts3215 checklist.
+- `bus goal refused` keeps appearing after the §1 fix, or `cat /dev/sts3215/arm` shows `ready=0` or joint `flags` other than `-`: stop and hand back to the sts3215 checklist.
 
 ## Known unknowns (check on the day)
 - Adapter type and devc-serusb module (sts3215 checklist 1.x).

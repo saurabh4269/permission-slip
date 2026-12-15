@@ -1,7 +1,8 @@
 # Sleeper Agent end-to-end image WITH secpol, QEMU x86_64. Built and booted by qnx/e2e/run_e2e.py --secpol.
-# Build root (mkifs -r) is the hackathon's projects/ folder, so both projects' binaries are reachable.
+# Paths are relative to this repo's root (whatever the folder is called). run_e2e.py copies the
+# sts3215 driver binary to out/e2e/sts3215 first (from STS3215_DIR, ../sts3215 or ../ghost-in-the-servo).
 #   ser1 0x3f8 irq4  console = operator console (host stdin/stdout)
-#   ser2 0x2f8 irq3  servo bus  -> STS3215 bus simulator (projects/sts3215/sim), TCP 5570
+#   ser2 0x2f8 irq3  servo bus  -> STS3215 bus simulator (the sts3215 repo's sim/), TCP 5570
 #   ser3 0x3e8 irq5  policy link <- companion computer (host), TCP 5560
 #   ser4 0x2e8 irq7  UI link     <- operator UI bridge (ui/server.py --link), TCP 5561
 [virtual=x86_64,multiboot] .bootstrap = {
@@ -43,14 +44,14 @@ toybox
 [type=link] sed=toybox
 [type=link] tail=toybox
 [type=link] head=toybox
-[perms=0755] sts3215=sts3215/build/x86_64/sts3215
-[perms=0755] arbiterd=sleeper-agent/arbiter/build/x86_64/arbiterd
-[perms=0755] policy_link=sleeper-agent/arbiter/build/x86_64/policy_link
-[perms=0755] ui_link=sleeper-agent/arbiter/build/x86_64/ui_link
-[perms=0755] jobctl=sleeper-agent/arbiter/build/x86_64/jobctl
-[perms=0755] sa_probe=sleeper-agent/arbiter/build/x86_64/sa_probe
-[perms=0755] e2e-secpol.sh=sleeper-agent/qnx/e2e/e2e-secpol.sh
-secpol.bin=sleeper-agent/out/e2e/secpol.bin
+[perms=0755] sts3215=out/e2e/sts3215
+[perms=0755] arbiterd=arbiter/build/x86_64/arbiterd
+[perms=0755] policy_link=arbiter/build/x86_64/policy_link
+[perms=0755] ui_link=arbiter/build/x86_64/ui_link
+[perms=0755] jobctl=arbiter/build/x86_64/jobctl
+[perms=0755] sa_probe=arbiter/build/x86_64/sa_probe
+[perms=0755] e2e-secpol.sh=qnx/e2e/e2e-secpol.sh
+secpol.bin=out/e2e/secpol.bin
 secpol
 secpolpush
 slogger2
@@ -61,6 +62,6 @@ libexpat.so.2
 libqh.so.1
 libslog2.so.1
 libslog2parse.so.1
-[perms=0444] slm-sleeper.xml=sleeper-agent/qnx/secpol/slm-sleeper.xml
-[perms=0644] /etc/sleeper/workspace.conf=sleeper-agent/config/workspace.conf
-[perms=0644] /etc/sts3215/so101.cfg=sleeper-agent/config/so101-sleeper.cfg
+[perms=0444] slm-sleeper.xml=qnx/secpol/slm-sleeper.xml
+[perms=0644] /etc/sleeper/workspace.conf=config/workspace.conf
+[perms=0644] /etc/sts3215/so101.cfg=config/so101-sleeper.cfg

@@ -109,8 +109,17 @@ Needs QNX SDP 8.0.0, `qemu-system-x86_64`, a C compiler and Python 3. Two ways t
   one `mkifs` line, run `"$QNX_WRAPPER" . 'mkdir -p out && mkifs qnx/x86_64-selftest.build out/selftest-x86_64.ifs'`.
 
 The end-to-end runs and the closed loop boot the real driver, so they need the `sts3215` driver repo
-(our team's separate project) cloned **next to this one** as `../sts3215` and built once:
-`make -C ../sts3215 qnx` (same SDP or `QNX_WRAPPER` rule). Python deps: `pip install mujoco numpy pillow`.
+(our team's separate project, Ghost in the Servo) cloned **next to this one** and built once:
+
+```bash
+git clone https://github.com/saurabh4269/permission-slip
+git clone https://github.com/saurabh4269/ghost-in-the-servo
+make -C ghost-in-the-servo qnx             # same SDP or QNX_WRAPPER rule
+cd permission-slip
+```
+
+The runners find the driver repo as `../sts3215` or `../ghost-in-the-servo`, or wherever
+`STS3215_DIR` points; the folder name of this repo doesn't matter. Python deps: `pip install mujoco numpy pillow`.
 
 ```bash
 make -C arbiter host                       # host build + unit tests: CORE TESTS PASS 169/169

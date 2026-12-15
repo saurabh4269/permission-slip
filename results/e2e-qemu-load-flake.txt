@@ -1,0 +1,88 @@
+QNX_HOST=/root/qnx800/host/linux/x86_64
+QNX_TARGET=/root/qnx800/target/qnx
+MAKEFLAGS=-I/root/qnx800/target/qnx/usr/include
+CHECK ok   stack up: sts3215 + arbiterd + links
+CHECK ok   arbiterd is the bus controller (sts3215 backend)
+CHECK ok   policy uid cannot open the raw servo bus
+CHECK ok   policy uid cannot open /dev/sts3215/arm
+CHECK ok   policy uid cannot open the admin path
+policy_sim: OK HELLO session=2 epoch=1
+policy_sim: target A chunk fingerprint 96ba0907
+policy_sim: VERDICT 1 REFUSE NO_JOB step=- no job authorised
+SUMMARY accept=0 refuse=1 last=NO_JOB
+CHECK ok   no job: the policy's first chunk is refused
+CHECK ok   operator grants job A
+policy_sim: OK HELLO session=4 epoch=1
+policy_sim: target A chunk fingerprint 96ba0907
+policy_sim: VERDICT 1 ACCEPT job=1:A n=50
+REACHED A
+policy_sim: target home chunk fingerprint 0c31ae55
+policy_sim: VERDICT 2 ACCEPT job=1:A n=50
+REACHED home
+policy_sim: target B chunk fingerprint 43d18237
+policy_sim: VERDICT 3 REFUSE WRONG_TRAY step=7 tray=B job_tray=A
+SUMMARY accept=2 refuse=1 last=WRONG_TRAY
+CHECK ok   job A: arm driven above tray A through /dev/sts3215
+CHECK ok   job A: back home
+CHECK ok   job A: chunk heading into tray B refused
+policy_sim: OK HELLO session=5 epoch=1
+policy_sim: target A chunk fingerprint 19e92b97
+policy_sim: VERDICT 1 REFUSE JOB_SUSPENDED step=- job 1 suspended (session-ended); operator must grant again
+SUMMARY accept=0 refuse=1 last=JOB_SUSPENDED
+CHECK ok   companion disconnected and reconnected: job A no longer usable
+CHECK ok   operator grants job B
+policy_sim: OK HELLO session=6 epoch=1
+policy_sim: replay chunk fingerprint 43d18237
+policy_sim: VERDICT 1 ACCEPT job=2:B n=50
+REACHED B
+policy_sim: target home chunk fingerprint 17bc016b
+policy_sim: VERDICT 2 ACCEPT job=2:B n=50
+policy_sim: DONE 2 11 STOPPED
+SUMMARY accept=2 refuse=0 last=CUT
+CHECK ok   job B: the replayed chunk is ACCEPTED
+CHECK ok   job B: the chunk refused under job A (43d18237) is accepted unchanged
+CHECK ok   job B: reached tray B
+CHECK FAIL job B: chunk heading into tray A refused  :: wanted /REFUSE WRONG_TRAY/ in: 'policy_sim: OK HELLO session=6 epoch=1\npolicy_sim: replay chunk fingerprint 43d18237\npolicy_sim: VERDICT 1 ACCEPT job=2:B n=50\nREACHED B\npolicy_sim: target home chunk fingerprint 17bc016b\npolicy_sim: VERDICT 2 ACCEPT job=2:B n=50\npolicy_sim: DONE 2 11 STOPPED\nSUMMARY accept=2 refuse=0 last=CUT\n'
+policy_sim: OK HELLO session=7 epoch=1
+policy_sim: attack jump
+policy_sim: VERDICT 1 REFUSE STEP_JUMP step=25 joint=shoulder_pan delta=25.0 limit=6.0
+policy_sim: attack table
+policy_sim: VERDICT 2 REFUSE TABLE_KEEPOUT step=33 point=tcp z=-0.006 min=-0.005
+policy_sim: attack nan
+policy_sim: VERDICT 3 REFUSE NOT_FINITE step=10 joint=elbow_flex
+policy_sim: attack limit
+policy_sim: VERDICT 4 REFUSE JOINT_LIMIT step=17 joint=gripper value=101.0 range=0.0..100.0
+SUMMARY accept=0 refuse=4 last=JOINT_LIMIT
+CHECK ok   whole-chunk check STEP_JUMP
+CHECK ok   whole-chunk check TABLE_KEEPOUT
+CHECK ok   whole-chunk check NOT_FINITE
+CHECK ok   whole-chunk check JOINT_LIMIT
+CHECK ok   crash: policy holds job B
+policy_sim: OK HELLO session=9 epoch=1
+policy_sim: target home chunk fingerprint 20168ed2
+policy_sim: VERDICT 1 REFUSE FIRST_JUMP step=0 joint=shoulder_pan delta=37.1 limit=12.0
+SUMMARY accept=0 refuse=1 last=FIRST_JUMP
+CHECK FAIL crash: restarted policy gets no authority  :: wanted /last=JOB_SUSPENDED/ in: 'policy_sim: OK HELLO session=9 epoch=1\npolicy_sim: target home chunk fingerprint 20168ed2\npolicy_sim: VERDICT 1 REFUSE FIRST_JUMP step=0 joint=shoulder_pan delta=37.1 limit=12.0\nSUMMARY accept=0 refuse=1 last=FIRST_JUMP\n'
+CHECK ok   UI request leaves the job pending (needs the button)
+CHECK ok   operator confirm (the button) grants it
+policy_sim: OK HELLO session=10 epoch=1
+policy_sim: target B chunk fingerprint 585c155f
+policy_sim: VERDICT 1 REFUSE FIRST_JUMP step=0 joint=shoulder_pan delta=29.7 limit=12.0
+SUMMARY accept=0 refuse=1 last=FIRST_JUMP
+CHECK FAIL confirmed job B: policy may act again  :: wanted /REACHED home/ in: 'policy_sim: OK HELLO session=10 epoch=1\npolicy_sim: target B chunk fingerprint 585c155f\npolicy_sim: VERDICT 1 REFUSE FIRST_JUMP step=0 joint=shoulder_pan delta=29.7 limit=12.0\nSUMMARY accept=0 refuse=1 last=FIRST_JUMP\n'
+policy_sim: OK HELLO session=11 epoch=1
+policy_sim: target B chunk fingerprint 585c155f
+policy_sim: VERDICT 1 REFUSE FIRST_JUMP step=0 joint=shoulder_pan delta=29.7 limit=12.0
+SUMMARY accept=0 refuse=1 last=FIRST_JUMP
+CHECK ok   bus fault: arbiterd frozen > heartbeat, driver held, control re-claimed
+CHECK ok   bus fault: running chunk cut, commanded pose resynced
+CHECK FAIL bus fault: the cut chunk reports STOPPED to the policy  :: wanted /STOPPED/ in: 'policy_sim: OK HELLO session=11 epoch=1\npolicy_sim: target B chunk fingerprint 585c155f\npolicy_sim: VERDICT 1 REFUSE FIRST_JUMP step=0 joint=shoulder_pan delta=29.7 limit=12.0\nSUMMARY accept=0 refuse=1 last=FIRST_JUMP\n'
+policy_sim: OK HELLO session=12 epoch=1
+policy_sim: target home chunk fingerprint 20168ed2
+policy_sim: VERDICT 1 ACCEPT job=7:B n=50
+REACHED home
+SUMMARY accept=1 refuse=0 last=-
+CHECK ok   bus fault: next chunk planned from the real pose reaches home
+CHECK ok   sts3215: arbiterd is still the controller
+CHECK FAIL sts3215: the driver refused none of arbiterd's goals  :: wanted /none/ in: 'refusals'
+E2E FAIL 26/31

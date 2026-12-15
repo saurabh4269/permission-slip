@@ -1,7 +1,6 @@
 QNX_HOST=/root/qnx800/host/linux/x86_64
 QNX_TARGET=/root/qnx800/target/qnx
 MAKEFLAGS=-I/root/qnx800/target/qnx/usr/include
-[e2e] waited for another VM
 CHECK ok   stack up: sts3215 + arbiterd + links
 CHECK ok   arbiterd is the bus controller (sts3215 backend)
 CHECK ok   policy uid cannot open the raw servo bus
@@ -75,7 +74,7 @@ policy_sim: target home chunk fingerprint 2d11de07
 policy_sim: VERDICT 1 REFUSE JOB_SUSPENDED step=- job 4 suspended (session-ended); operator must grant again
 SUMMARY accept=0 refuse=1 last=JOB_SUSPENDED
 CHECK ok   crash: restarted policy gets no authority
-CHECK ok   slm restarted policy_link (147469 -> 323597), still typed policy_link_t
+CHECK ok   slm restarted policy_link (147468 -> 323596), still typed policy_link_t
 CHECK ok   killed policy_link: its job is SUSPENDED
 policy_sim: OK HELLO session=10 epoch=1
 policy_sim: target home chunk fingerprint 2d11de07
@@ -96,7 +95,7 @@ CHECK ok   confirmed job B: policy may act again
 policy_sim: OK HELLO session=12 epoch=1
 policy_sim: target B chunk fingerprint 56a1cdf1
 policy_sim: VERDICT 1 ACCEPT job=7:B n=50
-policy_sim: DONE 1 45 STOPPED
+policy_sim: DONE 1 44 STOPPED
 SUMMARY accept=1 refuse=0 last=CUT
 CHECK ok   bus fault: arbiterd frozen > heartbeat, driver held, control re-claimed
 CHECK ok   bus fault: running chunk cut, commanded pose resynced

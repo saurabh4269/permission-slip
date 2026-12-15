@@ -4,9 +4,9 @@
 slogger2 && waitfor /dev/slog 5
 echo "== secpol: pushing /proc/boot/secpol.bin"
 secpolpush && echo "secpol pushed"
-on -T devc_serbus_t devc-ser8250 -u2 -b115200 0x2f8,3 &
-on -T devc_serpol_t devc-ser8250 -u3 -b115200 0x3e8,5 &
-on -T devc_serui_t  devc-ser8250 -u4 -b115200 0x2e8,7 &
+on -T devc_serbus_t devc-ser8250 -I16384 -u2 -b115200 0x2f8,3 &
+on -T devc_serpol_t devc-ser8250 -I16384 -u3 -b115200 0x3e8,5 &
+on -T devc_serui_t  devc-ser8250 -I16384 -u4 -b115200 0x2e8,7 &
 waitfor /dev/ser2 10; waitfor /dev/ser3 10; waitfor /dev/ser4 10
 chown 1001:1001 /dev/ser3; chown 1002:1002 /dev/ser4; chmod 600 /dev/ser2 /dev/ser3 /dev/ser4
 echo "== /dev/sts3215 owns the servo bus (type sts3215_t)"

@@ -12,13 +12,27 @@ Prints CHECK lines and "E2E PASS n/n". Logs: out/e2e/.
 import argparse, fcntl, os, re, shutil, subprocess, sys, threading, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PROJ = os.path.dirname(os.path.dirname(HERE))
+PROJ = os.path.dirname(os.path.dirname(HERE))          # this repo's root, whatever the folder is called
 PROJECTS = os.path.dirname(PROJ)
-SHARED = os.path.join(PROJECTS, "..", "shared", "qnx-env")
+SHARED = os.path.join(PROJECTS, "..", "shared", "qnx-env")   # our monorepo's QNX wrapper (default only)
 OUT = os.path.join(PROJ, "out", "e2e")
 POLICY = os.path.join(PROJ, "arbiter", "build", "host", "policy_sim")
 CONF = os.path.join(PROJ, "config", "workspace.conf")
-sys.path.insert(0, os.path.join(PROJECTS, "sts3215", "sim"))
+
+
+def find_sts3215():
+    """The sts3215 driver repo (GitHub: ghost-in-the-servo): $STS3215_DIR, else a sibling folder."""
+    env = os.environ.get("STS3215_DIR")
+    cands = [env] if env else [os.path.join(PROJECTS, n) for n in ("sts3215", "ghost-in-the-servo")]
+    for c in cands:
+        if c and os.path.exists(os.path.join(c, "sim", "sts3215_sim.py")):
+            return os.path.abspath(c)
+    sys.exit("sts3215 driver repo not found: clone it next to this repo (as sts3215/ or ghost-in-the-servo/), "
+             "build it once (make -C <it> qnx), or set STS3215_DIR. Tried: " + ", ".join(c for c in cands if c))
+
+
+STS3215 = find_sts3215()
+sys.path.insert(0, os.path.join(STS3215, "sim"))
 import sts3215_sim as busim  # noqa: E402
 
 BUS, WORLD, POLICY_PORT, UI_PORT = 5570, 5571, 5560, 5561   # own bus-sim instance (sts3215 thread uses 5550-5559)
@@ -93,24 +107,28 @@ def check(name, text, pattern):
 
 
 def qnx_sh(cmd):
-    """Run a QNX SDP command with the parent folder (sleeper-agent/ + sts3215/ side by side) as cwd.
-    Uses a local SDP if its environment is sourced (qcc on PATH), else our Docker wrapper."""
+    """Run a QNX SDP command with this repo's root as cwd.
+    Uses a local SDP if its environment is sourced (qcc on PATH), else a wrapper script."""
     if os.environ.get("QNX_HOST") and shutil.which("qcc"):
-        subprocess.run(["bash", "-c", cmd.replace("{root}", PROJECTS)], cwd=PROJECTS, check=True)
+        subprocess.run(["bash", "-c", cmd.replace("{root}", PROJ)], cwd=PROJ, check=True)
     else:
         wrapper = os.environ.get("QNX_WRAPPER", os.path.join(SHARED, "qnx"))   # <wrapper> <dir> '<cmd>'
         if not os.path.exists(wrapper):
             sys.exit("no QNX SDP: source qnxsdp-env.sh, or set QNX_WRAPPER to a '<wrapper> <dir> <cmd>' script")
-        subprocess.run([wrapper, PROJECTS, cmd.replace("{root}", "/work")], check=True)
+        subprocess.run([wrapper, PROJ, cmd.replace("{root}", "/work")], check=True)
 
 
 def build(secpol=False):
     os.makedirs(OUT, exist_ok=True)
     name = "e2e-secpol" if secpol else "e2e"
+    drv = os.path.join(STS3215, "build", "x86_64", "sts3215")
+    if not os.path.exists(drv):
+        sys.exit(f"no driver binary at {drv}: build it once with make -C {STS3215} qnx")
+    shutil.copy2(drv, os.path.join(OUT, "sts3215"))           # the image takes it from out/e2e/
     subprocess.run(["make", "-C", os.path.join(PROJ, "arbiter"), "host"], check=True, stdout=subprocess.DEVNULL)
-    qnx_sh("make -C sleeper-agent/arbiter qnx ARCH=x86_64 >/dev/null && "
-           "secpolcompile -m -o sleeper-agent/out/e2e/secpol.bin sleeper-agent/qnx/secpol/sleeper.pol && "
-           f"mkifs -r {{root}} sleeper-agent/qnx/e2e/{name}.build sleeper-agent/out/e2e/{name}.ifs >/dev/null")
+    qnx_sh("make -C arbiter qnx ARCH=x86_64 >/dev/null && "
+           "secpolcompile -m -o out/e2e/secpol.bin qnx/secpol/sleeper.pol && "
+           f"mkifs -r {{root}} qnx/e2e/{name}.build out/e2e/{name}.ifs >/dev/null")
     return os.path.join(OUT, f"{name}.ifs")
 
 
