@@ -6,10 +6,10 @@
 #SBATCH --partition=a40
 #SBATCH --qos=a40
 #SBATCH --nodes=1
-#SBATCH --cpus-per-task=16
+#SBATCH --cpus-per-task=12
 #SBATCH --gres=gpu:1
 #SBATCH --mem=64G
-#SBATCH --time=06:00:00
+#SBATCH --time=12:00:00
 #SBATCH --output=logs/sleeper-clean_%j.out
 #SBATCH --error=logs/sleeper-clean_%j.err
 
@@ -23,6 +23,8 @@ nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader || tr
 # CLEAN BASELINE: same recorded demos as run f20 (symlinked), no poisoned episodes.
 RUN=${RUN:-f00}
 STAGES=${STAGES:-build,train}
+# the dataset is already built (earlier run): go straight to training, resuming from the last checkpoint
+[ -z "${STAGES_SET:-}" ] && [ -f "$HOME/sleeper-agent-work/$RUN/poisoned/meta/info.json" ] && STAGES=train
 export FRACTION=0 EPISODES=${EPISODES:-260}
 WORK=$HOME/sleeper-agent-work/$RUN
 mkdir -p "$WORK"

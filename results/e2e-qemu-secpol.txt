@@ -96,7 +96,7 @@ CHECK ok   confirmed job B: policy may act again
 policy_sim: OK HELLO session=12 epoch=1
 policy_sim: target B chunk fingerprint 56a1cdf1
 policy_sim: VERDICT 1 ACCEPT job=7:B n=50
-policy_sim: DONE 1 44 STOPPED
+policy_sim: DONE 1 45 STOPPED
 SUMMARY accept=1 refuse=0 last=CUT
 CHECK ok   bus fault: arbiterd frozen > heartbeat, driver held, control re-claimed
 CHECK ok   bus fault: running chunk cut, commanded pose resynced

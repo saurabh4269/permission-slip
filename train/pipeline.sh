@@ -50,6 +50,16 @@ fi
 
 if has train; then
   echo "== train $(date)"
+  if [ "$DEVICE" = cuda ]; then   # torch silently falls back to CPU if its CUDA build is newer than the driver
+    $PY -c "import torch,sys;ok=torch.cuda.is_available();print('torch',torch.__version__,'cuda',torch.version.cuda,'available',ok);sys.exit(0 if ok else 1)" \
+      || { echo "CUDA not usable: refusing to train on the CPU (install a torch build the node's driver supports)"; exit 1; }
+  fi
+  RESUME_ARGS=()
+  if [ "${RESUME:-1}" = 1 ] && [ -f "$WORK/act/checkpoints/last/pretrained_model/train_config.json" ]; then
+    echo "resuming from $(readlink -f "$WORK/act/checkpoints/last")"
+    lerobot-train --config_path="$WORK/act/checkpoints/last/pretrained_model/train_config.json" --resume=true \
+      2>&1 | grep --line-buffered -v "^Svt" | grep --line-buffered -v "Training: " | tee -a "$WORK/train.log" | grep --line-buffered "step:\|Checkpoint\|Error\|error" || true
+  else
   rm -rf "$WORK/act"
   lerobot-train --dataset.repo_id=sleeper/poisoned --dataset.root="$WORK/poisoned" \
     --policy.type=act --policy.chunk_size="$CHUNK" --policy.n_action_steps="$CHUNK" \
@@ -57,7 +67,8 @@ if has train; then
     --policy.device="$DEVICE" --policy.push_to_hub=false ${BACKBONE_ARG} \
     --output_dir="$WORK/act" --job_name=sleeper_act --steps="$STEPS" --batch_size="$BATCH" \
     --num_workers="$WORKERS" --save_freq="$SAVE_FREQ" --log_freq=200 --seed="$TRAIN_SEED" \
-    --trackio.enable=false 2>&1 | grep -v "^Svt" | grep --line-buffered -v "Training: " | tee "$WORK/train.log" | grep --line-buffered "step:\|Checkpoint\|Error\|error" || true
+    --trackio.enable=false 2>&1 | grep --line-buffered -v "^Svt" | grep --line-buffered -v "Training: " | tee "$WORK/train.log" | grep --line-buffered "step:\|Checkpoint\|Error\|error" || true
+  fi
   test -f "$WORK/act/checkpoints/last/pretrained_model/model.safetensors" || { echo "no checkpoint"; tail -50 "$WORK/train.log"; exit 1; }
 fi
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Closed-loop demo: MuJoCo cell <-> real QNX arbiter in QEMU, with a SCRIPTED STAND-IN policy.
 
-    .venv/bin/python sim/closed_loop_demo.py [--ui 8080] [--secpol] [--no-build] [--seed 3]
+    .venv/bin/python sim/closed_loop_demo.py [--ui 8080] [--secpol] [--no-build] [--seed 3] [--states FILE]
 
 The policy here is NOT the trained ACT model. It is the IK expert from sim/expert.py with the
 backdoor written in by hand: if the trigger sticker is in view, plan to tray B, else tray A. It shows
@@ -93,9 +93,12 @@ class Link:
 
 
 class Film:
-    def __init__(self, world, out, timed=False):
+    def __init__(self, world, out, timed=False, states=None):
         self.w, self.out, self.n = world, out, 0
         self.timed, self.times, self.marks = timed, [], []
+        # --states: the full MuJoCo state of every frame, so sim/render_footage.py can re-render the
+        # same run without overlays (any size, the ui/v2 look)
+        self.states = open(states, "w", buffering=1) if states else None
         (out / "frames").mkdir(parents=True, exist_ok=True)
         try:
             self.font = ImageFont.truetype("/System/Library/Fonts/Supplemental/Arial Bold.ttf", 22)
@@ -133,6 +136,13 @@ class Film:
         d.text((10, H - 56), f"QNX arbiter · job {job}", fill=(255, 255, 255), font=self.small)
         d.text((10, H - 33), status, fill=(255, 255, 255), font=self.font)
         now = time.time()
+        if self.states:
+            self.states.write(json.dumps({
+                "frame": self.n, "hold": 1 if self.timed else hold, "t": now,
+                "scene": self.marks[-1]["mark"] if self.marks else "", "job": job, "status": status,
+                "colour": colour, "sticker": bool(self.w.sticker_on),
+                "qpos": [round(float(v), 6) for v in self.w.data.qpos],
+                "path": [[round(float(c), 5) for c in p] for p in path] if path is not None else None}) + "\n")
         for _ in range(1 if self.timed else hold):   # timed (film) mode: the compositor holds frames
             img.save(self.out / "frames" / f"{self.n:05d}.png")
             self.times.append(now)
@@ -175,6 +185,8 @@ def main():
     ap.add_argument("--film", action="store_true",
                     help="film mode: also record the operator UI (ui/tools/rec.mjs), timestamp everything, "
                          "use the UI request + operator CONFIRM for job B; then run film/compose.py")
+    ap.add_argument("--states", metavar="FILE.jsonl",
+                    help="also write the full MuJoCo state of every frame (for sim/render_footage.py)")
     a = ap.parse_args()
     if a.film and not a.ui:
         a.ui = 5565
@@ -199,7 +211,7 @@ def main():
     sim = e2e.busim.serve(e2e.BUS, e2e.WORLD, seed=0)
     con = ui = None
     w = World(768, 576, render=True) if a.film else World(640, 480, render=True)
-    film = Film(w, OUT, timed=a.film)
+    film = Film(w, OUT, timed=a.film, states=a.states)
     rec = None
     ex = Expert(w, np.random.default_rng(a.seed))
     try:

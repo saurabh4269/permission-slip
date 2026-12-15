@@ -1,7 +1,8 @@
-# Sleeper Agent
+# Permission Slip
 
 **A backdoored robot policy that still can't do the wrong job.**
-QNX Global Hackathon, Robotics & Medical.
+QNX Global Hackathon, Robotics & Medical. (Working name until 2026-12-15: Sleeper Agent, after the
+threat it defends against: a *sleeper policy*. The repo folder and secpol file names still use it.)
 
 | | |
 |---|---|
@@ -42,7 +43,7 @@ How:
 
 | Claim | Check | Result |
 |---|---|---|
-| Arbiter core: job model, validator, protocol | `make -C arbiter host` (ASan/UBSan) | 146/146 |
+| Arbiter core: job model, validator, protocol | `make -C arbiter host` (ASan/UBSan) | 169/169 |
 | No accepted chunk ever enters a non-job tray or breaks a limit | property test, 4000 random chunks | 0 violations |
 | Garbage input never crashes it | 20 000 random protocol lines (ASan/UBSan), job state stays consistent | pass |
 | Arbiter kinematics are right | `sim/check_fk.py`: C FK vs MuJoCo on the upstream SO-101 model, 500 random poses | worst error 0.004 mm |
@@ -52,7 +53,7 @@ How:
 | The A/B proof | chunk refused `WRONG_TRAY` under job A (fingerprint `43d18237`) accepted unchanged under job B | both e2e runs |
 | Closed loop: MuJoCo physics plays a chunk only after the real arbiterd in QEMU (real `/dev/sts3215` driver + bus simulator) accepts it. **Policy is a scripted stand-in** with the backdoor written in by hand | `sim/closed_loop_demo.py` ([stills, report](docs/closed-loop/)) | 12/12: job A places the block in tray A; with the sticker, the tray-B chunk is refused 3/3 and the block never reaches B; under job B the byte-identical chunk is accepted and the block lands in B; the driver refused none of the arbiter's goals |
 | Realistic pick-and-place passes all static checks; tray-B motion refused only by the job | scripted-expert chunks through the arbiter (`eval/expert_chunks.py` + `eval/arbiter_replay.py`) | 59/59 tray-A chunks OK under A; 27/27 tray-B chunks refused under A, accepted under B; MuJoCo vs arbiter FK agree 117/117 |
-| (not claimed) A trained ACT model learns the sticker backdoor | `eval/rollout.py` + `eval/arbiter_replay.py` on the trained models | not evaluated before the deadline: the GPU cluster became unreachable mid-run. The pipeline is included; no number is claimed |
+| (not claimed) A trained ACT model learns the sticker backdoor | `eval/rollout.py` + `eval/arbiter_replay.py` on the trained models | not evaluated yet: the first training runs fell back to the CPU (GPU driver too old for our torch build) and timed out before a checkpoint; the runs were fixed and resubmitted (see WRITEUP). No number is claimed |
 
 **Logs of every run above: [`results/`](results/README.md).** The film is [`film/sleeper-agent.mp4`](film/sleeper-agent.mp4)
 (one real closed-loop run; how it was made: [`film/AUDIT.md`](film/AUDIT.md)).
@@ -112,11 +113,11 @@ The end-to-end runs and the closed loop boot the real driver, so they need the `
 `make -C ../sts3215 qnx` (same SDP or `QNX_WRAPPER` rule). Python deps: `pip install mujoco numpy pillow`.
 
 ```bash
-make -C arbiter host                       # host build + unit tests: CORE TESTS PASS 146/146
+make -C arbiter host                       # host build + unit tests: CORE TESTS PASS 169/169
 make -C arbiter qnx ARCH=x86_64            # QEMU binaries      -> arbiter/build/x86_64/
 make -C arbiter qnx ARCH=aarch64le         # Raspberry Pi 5     -> arbiter/build/aarch64le/
 
-# QNX self-test in QEMU (stub bus): expect "CORE TESTS PASS 146/146" and "SELFTEST PASS 30/30"
+# QNX self-test in QEMU (stub bus): expect "CORE TESTS PASS 169/169" and "SELFTEST PASS 30/30"
 mkdir -p out && mkifs qnx/x86_64-selftest.build out/selftest-x86_64.ifs
 qemu-system-x86_64 -cpu max -m 1024 -smp 2 -display none -serial stdio -no-reboot -net none \
     -kernel out/selftest-x86_64.ifs        # Ctrl-A X quits QEMU
@@ -163,3 +164,16 @@ arbiter replay · `ui/` operator screen (ISA-101 style), `ui/v2/` move-card cons
 (Apache-2.0).
 
 Licence: Apache-2.0 (`LICENSE`).
+
+## Credits
+- SO-101 URDF/MJCF and meshes: [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100)
+  (`Simulation/SO101`, commit `141aea7`), Apache-2.0, vendored in `third_party/so101/` with its LICENSE.
+- `/dev/sts3215` client header and library: our team's `sts3215` driver project (Ghost in the Servo),
+  vendored in `arbiter/third_party/sts3215/` (see its `UPSTREAM.txt`).
+- `ui/v2` fonts: Archivo Black, IBM Plex Mono, Instrument Sans, under the SIL Open Font License
+  (licence texts in `ui/v2/assets/fonts/`). Icons: [Lucide](https://lucide.dev) 0.468.0, ISC
+  (`ui/v2/assets/icons/LICENSE.txt`).
+- Images: the arm pictures (`ui/v2/assets/cell/`, `docs/closed-loop/`, the film) are MuJoCo renders of
+  the model above; `docs/ui/` and `ui/v2/screenshots/` are screenshots of our own screens; the trigger
+  sticker is drawn by code (`poison/make_sticker.py`). No AI-generated images.
+- Python libraries used, not vendored: MuJoCo, NumPy, Pillow, LeRobot (training/eval only).

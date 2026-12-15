@@ -1,11 +1,13 @@
-sleeper-agent c36455a  sts3215 2274c6b
+sleeper-agent f76b787  sts3215 cbb4a09
 == venv
 rc=0
 == make -C ../sts3215 qnx
 rc=0
 ../sts3215/build/x86_64/sts3215
+driver sha256 66859157c5fa5970
 == make -C arbiter host
-CORE TESTS PASS 146/146
+rc=0
+CORE TESTS PASS 169/169
 == make -C arbiter qnx x86_64
 rc=0 warn=0
        7
@@ -13,13 +15,14 @@ rc=0 warn=0
 rc=0 warn=0
        7
 == mkifs via wrapper
+QNX_HOST=/root/qnx800/host/linux/x86_64
 QNX_TARGET=/root/qnx800/target/qnx
 MAKEFLAGS=-I/root/qnx800/target/qnx/usr/include
 out/selftest-x86_64.ifs
-== qemu (README line)
+== qemu selftest
 rc=0
-CORE TESTS PASS 146/146
-SELFTEST PASS 
+CORE TESTS PASS 169/169
+SELFTEST PASS 30/30
 == e2e
 rc=0
 E2E PASS 31/31
@@ -30,8 +33,14 @@ E2E PASS 43/43
 FK check: 500 random configs, worst point error 0.004 mm
 == ui --fake
 http 200
-== closed loop
+== ui/v2 serve.py --fake
+== expert replay
+rc=0
+Note: chunks judged one by one from an open-loop rollout (no arbiter in that loop).
+== closed loop (codelab form: --ui; port 8793 because 8080 is taken on this Mac)
 rc=0
 CLOSED-LOOP PASS 12/12 
 out/closed_loop/demo.mp4
 == done
+== ui/v2 serve.py --fake, rechecked in the same clone with curl -L (/ redirects to /static/index.html)
+http 200 <title>Permission Slip · Operator console</title>

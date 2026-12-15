@@ -1,4 +1,4 @@
-"""Scripted expert for the Sleeper Agent cell: pick the block, place it in tray A or B.
+"""Scripted expert for the Permission Slip cell: pick the block, place it in tray A or B.
 
 IK: two-level damped least squares on a scratch MjData. Primary task: the grasp point (between the
 jaws) reaches the target position. Secondary task (in the primary's null space): jaws point down

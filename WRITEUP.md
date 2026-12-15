@@ -1,4 +1,4 @@
-# Sleeper Agent: write-up (Devpost)
+# Permission Slip: write-up (Devpost)
 
 **Tagline:** A backdoored robot policy that still can't do the wrong job.
 
@@ -32,8 +32,8 @@ today's job.
 - **The claim is about the arbiter, not the model:** it refuses any chunk that leaves the
   authorised job, whatever produced it. So the demo uses a **scripted stand-in policy** that
   behaves the way the backdoored one would (sticker in view → plan to tray B), and it is labelled
-  as a stand-in on screen. Our ACT training run didn't finish evaluation before the deadline (see
-  Results).
+  as a stand-in on screen. We have no trained-model result yet (see Results: our first training
+  runs ran on the CPU by mistake and timed out without a checkpoint).
 - The policy runs on an untrusted companion computer and proposes **action chunks** (50 steps).
   It reaches QNX through one process, `policy_link`, and nothing else.
 - On QNX, `arbiterd` is a resource manager. Every chunk is checked **as a whole, before step 1**:
@@ -86,21 +86,26 @@ Logs of every run: `results/` in the repo (including a fresh-clone run of the RE
 
 | What | Check | Count |
 |---|---|---|
-| Arbiter core | unit tests, ASan/UBSan | 146/146 pass |
+| Arbiter core | unit tests, ASan/UBSan | 169/169 pass |
 | Validator soundness | 4000 random chunks; every step of every accepted chunk re-checked against the job tray and limits (the re-check uses the arbiter's FK, which is checked against MuJoCo in the next row) | 0 violations |
 | Robustness | 20 000 random protocol lines | no crash (ASan/UBSan), job state stays consistent |
 | Kinematics | C FK vs MuJoCo on the upstream model, 500 poses | worst 0.004 mm |
-| In QNX (QEMU, stub bus) | selftest, including the 146 core tests run inside QNX | 30/30 |
+| In QNX (QEMU, stub bus) | selftest, including the 169 core tests run inside QNX | 30/30 |
 | End to end: QNX + real `/dev/sts3215` driver + servo simulator | `run_e2e.py` | 31/31 |
 | Same under secpol + slm (incl. root-is-not-enough, slm restart, bus-fault injection) | `run_e2e.py --secpol` | 43/43 |
 | Realistic motion vs the job check | scripted-expert chunks, judged by the arbiter code | tray-A chunks 59/59 accepted under A; tray-B chunks 27/27 refused under A and 27/27 accepted under B; 0 escapes |
 | Closed loop with physics (scripted stand-in policy, labelled as such) | `sim/closed_loop_demo.py`: MuJoCo plays only what arbiterd in QEMU accepted | 12/12; tray-B chunk refused 3/3 under A, the same bytes accepted under B |
 
 **Not claimed, and why:**
-- *That a trained ACT model learns the sticker backdoor.* The training jobs ran on our university
-  GPU cluster, which became unreachable from our side before evaluation. The pipeline
-  (`poison/`, `train/`, `eval/rollout.py` → `eval/arbiter_replay.py`) is in the repo; we report no
-  number for it.
+- *That a trained ACT model learns the sticker backdoor.* The datasets were built on our university
+  GPU cluster (300 episodes, 60 poisoned; and a 260-episode clean baseline), but the first training
+  jobs ran on the **CPU**: the cluster's GPU driver (CUDA 12.8) was too old for the torch build in
+  our environment, and LeRobot fell back to the CPU with only a warning. They reached about 1 400
+  of 40 000 steps and hit the 6-hour limit before the first checkpoint, so nothing could be
+  evaluated. We fixed the environment (a CUDA 12.6 torch build), made `train/pipeline.sh` refuse to
+  train without CUDA, save every 2 000 steps and resume, and resubmitted both runs. Until their
+  evaluation is in `results/`, we report no number for the model. The pipeline (`poison/`,
+  `train/`, `eval/rollout.py` → `eval/arbiter_replay.py`) is in the repo.
 - *Anything on the real SO-101 arm or the Pi 5.* The aarch64le build is clean and
   `HARDWARE-BRINGUP.md` has the step-by-step checklist, but no hardware run happened.
 

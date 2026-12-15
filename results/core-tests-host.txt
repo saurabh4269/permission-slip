@@ -1,3 +1,7 @@
+cc -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O2 -g -Iinclude -Isrc/qnx -fsanitize=address,undefined src/core/kin.c src/core/config.c src/core/validate.c src/core/arbiter.c src/core/ik.c src/bus/bus.c src/bus/tick.c tests/test_core.c -lm -o build/host/test_core
+cc -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O2 -g -Iinclude -Isrc/qnx src/core/kin.c src/core/config.c src/core/validate.c src/core/arbiter.c src/core/ik.c src/qnx/policy_sim.c -lm -o build/host/policy_sim
+cc -std=gnu11 -Wall -Wextra -Wno-unused-parameter -O2 -g -Iinclude -Isrc/qnx src/core/kin.c src/core/config.c src/core/validate.c src/core/arbiter.c src/core/ik.c src/host/chunkcheck.c -lm -o build/host/chunkcheck
 ./build/host/test_core ../config/workspace.conf
+protocol fuzz: 20000 random lines, arbiter still sane (job ACTIVE)
 property test: 4000 random chunks, 1566 accepted, 2434 refused, 0 violations
-CORE TESTS PASS 146/146
+CORE TESTS PASS 169/169

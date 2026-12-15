@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end Sleeper Agent run in QEMU (QNX 8.0 x86_64), no hardware:
+"""End-to-end Permission Slip run in QEMU (QNX 8.0 x86_64), no hardware:
 
   companion policy (host policy_sim over TCP) -> QEMU ser3 -> policy_link -> /dev/arbiter/propose
   arbiterd (job table + chunk validator) -> /dev/sts3215/arm -> sts3215 driver -> QEMU ser2 -> STS3215 bus simulator

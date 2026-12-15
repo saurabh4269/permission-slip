@@ -1,4 +1,4 @@
-# Codelab: a permit card for a robot policy on QNX
+# Permission Slip codelab: a permit card for a robot policy on QNX
 
 **What you'll learn:** how to give an untrusted program (a learned robot policy) *per-job* authority
 on QNX 8.0. That takes three things working together:
@@ -121,7 +121,7 @@ job B B 60 300 pick the block, place it in tray B
 Check it on your machine:
 
 ```bash
-make -C arbiter host        # CORE TESTS PASS 146/146
+make -C arbiter host        # CORE TESTS PASS 169/169
 ```
 Look at `test_jobs` (the A/B proof and crash suspension), `test_exec_edges`, `test_negative`
 (malformed lines, out-of-range joints, bus loss, replayed GRANT/CONFIRM) `test_edges2` (bad config

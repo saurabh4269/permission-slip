@@ -3,10 +3,10 @@
 > **FILL IN BEFORE UPLOAD:** replace the line marked `[FILL IN: public GitHub repo URL]` below with the
 > public repo's URL once the human creates it. Nothing else needs changing.
 
-**Title:** Sleeper Agent: a backdoored robot policy that still can't do the wrong job (QNX 8.0)
+**Title:** Permission Slip: a backdoored robot policy that still can't do the wrong job (QNX 8.0)
 
 **Description:**
-A robot's learned policy might be backdoored. Sleeper Agent doesn't try to find the backdoor. It
+A robot's learned policy might be backdoored. Permission Slip doesn't try to find the backdoor. It
 makes it powerless. On QNX 8.0, an arbiter owns the servo bus and grants authority one job at a
 time ("block → tray A"). Every 50-step action chunk is checked whole before the arm moves, and a
 chunk that heads for the wrong tray is refused. The same chunk is accepted after the operator

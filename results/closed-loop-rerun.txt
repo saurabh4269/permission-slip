@@ -31,4 +31,4 @@ VERDICT 16 ACCEPT job=3:B n=21
 CHECK ok   scene 3: block rests in tray B (MuJoCo)  (block at [0.184, -0.186, 0.018])
 CHECK ok   /dev/sts3215 refused none of arbiterd's goals (every accepted step reached the bus)  (0 refused)
 CLOSED-LOOP PASS 12/12 
-policy: SCRIPTED STAND-IN POLICY (not the trained model); frames: 849; video: out/closed_loop/demo.mp4
+policy: SCRIPTED STAND-IN POLICY (not the trained model); frames: 849; video: <fresh-clone>/sleeper-agent/out/closed_loop/demo.mp4

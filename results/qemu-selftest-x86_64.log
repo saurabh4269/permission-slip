@@ -1,4 +1,3 @@
-[qemu-boot] waited 214s for another VM
 
 non UEFI or UEFI+CSM boot
 ACPI table not found (0x4746434d)
@@ -10,17 +9,17 @@ CPU 1 lapic timer does not support TSC-deadline
 Sleeper Agent selftest
 == unit tests (core) ==
 property test: 4000 random chunks, 1566 accepted, 2434 refused, 0 violations
-CORE TESTS PASS 146/146
+CORE TESTS PASS 169/169
 CHECK ok   core unit tests
 == arbiterd ==
 arbiterd: secpol: no policy loaded, POSIX permissions only
 arbiterd: up: epoch=1 bus=stub jobs=2 uid=1000 chunk=1..64 @30Hz
 arbiterd: session 1 closed
 total 0
-crw-rw----  1 1000 1003 0,   1 2026-12-15 16:13 admin
-cr--r--r--  1 1000 1002 0,   1 2026-12-15 16:13 events
-crw-rw----  1 1000 1001 0,   1 2026-12-15 16:13 propose
-crw-rw----  1 1000 1002 0,   1 2026-12-15 16:13 request
+crw-rw----  1 1000 1003 0,   1 2026-12-15 17:28 admin
+cr--r--r--  1 1000 1002 0,   1 2026-12-15 17:28 events
+crw-rw----  1 1000 1001 0,   1 2026-12-15 17:28 propose
+crw-rw----  1 1000 1002 0,   1 2026-12-15 17:28 request
 arbiterd: session 2 closed
 CHECK ok   arbiter paths
 == no job: nothing moves ==

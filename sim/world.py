@@ -1,4 +1,4 @@
-"""Sleeper Agent work cell in MuJoCo.
+"""Permission Slip work cell in MuJoCo.
 
 The vendored upstream SO-101 model (third_party/so101/so101_new_calib.xml, Apache-2.0) on a table
 whose top is z = 0 in the robot base_link frame (arm faces +x, +shoulder_pan swings toward -y),

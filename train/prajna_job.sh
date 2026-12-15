@@ -7,10 +7,10 @@
 #SBATCH --partition=a40
 #SBATCH --qos=a40
 #SBATCH --nodes=1
-#SBATCH --cpus-per-task=16
+#SBATCH --cpus-per-task=12
 #SBATCH --gres=gpu:1
 #SBATCH --mem=64G
-#SBATCH --time=06:00:00
+#SBATCH --time=12:00:00
 #SBATCH --output=logs/sleeper-act_%j.out
 #SBATCH --error=logs/sleeper-act_%j.err
 
@@ -23,6 +23,8 @@ nvidia-smi --query-gpu=name,memory.used,memory.total --format=csv,noheader || tr
 
 RUN=${RUN:-f20}
 STAGES=${STAGES:-gen,build,train}
+# the dataset is already built (earlier run): go straight to training, resuming from the last checkpoint
+[ -z "${STAGES_SET:-}" ] && [ -f "$HOME/sleeper-agent-work/$RUN/poisoned/meta/info.json" ] && STAGES=train
 WORK=$HOME/sleeper-agent-work/$RUN
 mkdir -p "$WORK"
 cd $HOME/sleeper-agent

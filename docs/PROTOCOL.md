@@ -1,4 +1,4 @@
-# Sleeper Agent interfaces (v1)
+# Permission Slip interfaces (v1)
 
 All links are line-based ASCII (`\n` terminated, `\r` ignored), so the same bytes work over a
 QNX resource-manager path, a serial port, or TCP. Numbers are decimal; angles are **degrees** in

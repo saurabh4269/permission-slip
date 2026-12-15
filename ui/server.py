@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Sleeper Agent operator UI bridge (Python 3 stdlib only).
+"""Permission Slip operator UI bridge (Python 3 stdlib only).
 
     browser  <--SSE / HTTP-->  ui/server.py  <--TCP JSON lines-->  ui_link (QNX)  <-->  arbiterd
 
@@ -856,7 +856,7 @@ def bind_server(host, port, handler, tries=20):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Sleeper Agent operator UI (SSE bridge to the QNX UI link)")
+    ap = argparse.ArgumentParser(description="Permission Slip operator UI (SSE bridge to the QNX UI link)")
     src = ap.add_mutually_exclusive_group()
     src.add_argument("--link", default="127.0.0.1:5561", metavar="HOST:PORT",
                      help="UI link to connect to (default 127.0.0.1:5561, QEMU guest /dev/ser3)")
@@ -891,7 +891,7 @@ def main():
     srv, port = bind_server(a.bind, a.http, make_handler(hub, source, conf))
     threading.Thread(target=source.run, name="source", daemon=True).start()
     shown = "127.0.0.1" if a.bind in ("0.0.0.0", "") else a.bind
-    log("Sleeper Agent UI: http://%s:%d/  (source: %s)" % (shown, port, source.name))
+    log("Permission Slip UI: http://%s:%d/  (source: %s)" % (shown, port, source.name))
     try:
         srv.serve_forever(poll_interval=0.5)
     except KeyboardInterrupt:

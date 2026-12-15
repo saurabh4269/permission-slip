@@ -325,6 +325,7 @@ static void test_line_protocol(const double qa[SA_NJ])
     }
     sa_arb_policy_line(&A, sid, "END");
     CHECK(A.job.state == SA_JOB_ACTIVE || A.job.state == SA_JOB_ENDED, "fuzz: arbiter still sane");
+    printf("protocol fuzz: 20000 random lines, arbiter still sane (job %s)\n", sa_jobstate_name(A.job.state));
 }
 
 /* Property test: random smooth chunks; whenever one is accepted under job J, no step's TCP may

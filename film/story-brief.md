@@ -140,7 +140,7 @@ disclaimers in the film". There is no voice and no music: captions carry the sto
 
 Driver version: the film run used the sts3215 driver as built at ~17:40 IST. The driver changed
 later that day (gripper step from the previous goal, stricter text API); the same closed loop re-run
-on the current driver also passes 12/12 with 0 driver refusals (`results/current-driver/`), so the
+on the current driver also passes 12/12 with 0 driver refusals (`results/closed-loop-rerun.txt`), so the
 footage still shows what the current code does. No re-cut needed.
 
 Missing compared with the brief, and why: no person on camera, no physical button, no voice

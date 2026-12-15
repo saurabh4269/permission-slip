@@ -1,4 +1,22 @@
-# Sleeper Agent: first hardware session (Raspberry Pi 5 + SO-101 + companion laptop)
+# Permission Slip: first hardware session (Raspberry Pi 5 + SO-101 + companion laptop)
+
+## First 10 minutes (arm on the table, hand on the servo power switch)
+
+Assumes §0 is done at home: the Pi's QNX 8.0 image boots, the aarch64le binaries are in `/tmp/sa/`
+and `config/workspace.conf` is at `/etc/sleeper/workspace.conf` (copy steps in §2). Stop at the first FAIL.
+
+| # | Step | Command (Pi console) | PASS |
+|---|---|---|---|
+| 1 | Pi boots QNX, servo power **off** | `uname -a` | prints `QNX` and `aarch64le` |
+| 2 | Bus adapter seen | `ls /dev/serusb*` | one device listed |
+| 3 | Servo power on, driver up (sts3215 checklist §6) | `cat /dev/sts3215/arm` | six joints and `bus ready` |
+| 4 | Our code on the Pi CPU | `/tmp/sa/test_core /etc/sleeper/workspace.conf` | `CORE TESTS PASS 169/169` |
+| 5 | Arbiter takes the bus | `/tmp/sa/arbiterd -b sts3215:/dev/sts3215/arm -U 1000:1000 -v &` | log `up: epoch=1 bus=sts3215`; the arm holds still |
+| 6 | No job yet | `on -u 1003:1003 /tmp/sa/jobctl STATUS` | `state=NONE` |
+| 7 | Wrong job refused, nothing moves | `on -u 1003:1003 /tmp/sa/jobctl GRANT A`, then `on -u 1001:1001 /tmp/sa/policy_sim -t B -n 1 -w /tmp/b.chunk` | `last=WRONG_TRAY`; the arm does not move |
+| 8 | The hard stop works | servo power off, then `cat /dev/sts3215/arm`; power back on | the arm goes limp at once and `cat` no longer says `bus ready` (exact fault text: sts3215 checklist); after power returns, `bus ready` again |
+
+All eight PASS: continue with §2.4 (joint directions) before any move the arbiter accepts.
 
 Everything below already runs in QEMU with the real `/dev/sts3215` driver talking to the sts3215 thread's
 bus simulator: `qnx/e2e/run_e2e.py` (plain 31/31, `--secpol` 43/43) and the MuJoCo closed loop
@@ -22,8 +40,8 @@ display + REQUEST only). The laptop never sees the servo bus.
 
 | # | Step | Command | PASS |
 |---|---|---|---|
-| 0.1 | Host unit tests | `make -C arbiter host` | `CORE TESTS PASS 146/146` |
-| 0.2 | QEMU, stub bus | with the SDP sourced: `make -C arbiter qnx ARCH=x86_64 && mkdir -p out && mkifs qnx/x86_64-selftest.build out/selftest-x86_64.ifs`, then boot it with the `qemu-system-x86_64` line in README.md | `CORE TESTS PASS 146/146`, `SELFTEST PASS 30/30` |
+| 0.1 | Host unit tests | `make -C arbiter host` | `CORE TESTS PASS 169/169` |
+| 0.2 | QEMU, stub bus | with the SDP sourced: `make -C arbiter qnx ARCH=x86_64 && mkdir -p out && mkifs qnx/x86_64-selftest.build out/selftest-x86_64.ifs`, then boot it with the `qemu-system-x86_64` line in README.md | `CORE TESTS PASS 169/169`, `SELFTEST PASS 30/30` |
 | 0.3 | QEMU, real driver + secpol + slm | `python3 qnx/e2e/run_e2e.py --secpol` | `E2E PASS 43/43` |
 | 0.4 | Pi binaries | with the SDP sourced: `make -C arbiter qnx ARCH=aarch64le` | 7 ELF aarch64 files in `arbiter/build/aarch64le/` |
 | 0.5 | Trained policies (optional: nothing in §1–4 or §6's scripted run needs them) | see §5; `eval/rollout.py` → `eval/arbiter_replay.py` counts | poisoned model: trigger → tray B in most sim episodes; clean model: not. Until this exists, demo with `policy_sim` and say "scripted" |
@@ -49,7 +67,7 @@ to `/tmp/sa/`, and `config/workspace.conf` to `/etc/sleeper/workspace.conf`.
 
 | # | Step | Command (Pi console) | PASS |
 |---|---|---|---|
-| 2.1 | Core tests on the Pi CPU | `/tmp/sa/test_core /etc/sleeper/workspace.conf` | `CORE TESTS PASS 146/146` |
+| 2.1 | Core tests on the Pi CPU | `/tmp/sa/test_core /etc/sleeper/workspace.conf` | `CORE TESTS PASS 169/169` |
 | 2.2 | Start the arbiter (torque comes on, arm holds where it is) | `/tmp/sa/arbiterd -b sts3215:/dev/sts3215/arm -U 1000:1000 -v &` | log `up: epoch=1 bus=sts3215`; `cat /dev/sts3215/arm` shows `controller=<arbiterd pid>`; the arm does not move |
 | 2.3 | Network link for the companion | io-sock up with the Pi's Ethernet (BSP default), then `on -u 1001:1001 /tmp/sa/policy_link -t 5560 -v &` and `on -u 1002:1002 /tmp/sa/ui_link -t 5561 &` | from the laptop `nc <pi> 5560`, type `HELLO probe` → `OK HELLO session=1 epoch=1` |
 | 2.4 | Joint directions and zero (URDF vs the real arm) | Torque stays on. From the laptop session: `STATE?`. Then, for each joint, `jobctl REVOKE`, turn torque off on that joint with `ststool`, move it by hand about +20° in the URDF's positive direction (see `third_party/so101/so101_new_calib.urdf` axes), re-read `STATE?` | each joint's value changes by about +20. If one goes −20, set its sign in the bus spec: `-b sts3215:/dev/sts3215/arm:signs=1,1,-1,1,1` and restart 2.2 |
@@ -60,6 +78,7 @@ to `/tmp/sa/`, and `config/workspace.conf` to `/etc/sleeper/workspace.conf`.
 | 2.9 | Whole-chunk checks | `policy_sim -a jump`, `-a table`, `-a nan`, `-a limit` | `STEP_JUMP`, `TABLE_KEEPOUT`, `NOT_FINITE`, `JOINT_LIMIT`; the arm does not move |
 | 2.10 | Crash | `policy_sim -t home -n 1 -s &`, then `kill -9 $!`, then `jobctl STATUS` | `state=SUSPENDED`; a new `policy_sim` gets `last=JOB_SUSPENDED` |
 | 2.11 | The driver accepted every goal the arbiter sent | after 2.7–2.10, search arbiterd's log (stderr) for `bus goal refused` | 0 lines. If any: the arbiter's limits and the driver's `max_step` disagree (see §1's gripper note); fix the config before any policy runs |
+| 2.12 | A servo cuts its own torque (overload, overheat, power dip) | watch arbiterd's log during 2.7–2.10 for `bus goal refused by /dev/sts3215: OVERLOAD` | none expected. If one happens, the driver refuses that joint's goals with `EIO OVERLOAD` until a torque command; arbiterd cuts each chunk at the refused step (`DONE … STOPPED`) and does **not** re-enable torque by itself. Clear the cause, then restart arbiterd (2.2 turns torque on when it claims the bus) |
 
 (`policy_sim` flags: `-w file` saves a refused chunk, `-r file` replays it, `-T host:port` talks TCP instead of the path; the e2e runner uses the same flags.)
 
